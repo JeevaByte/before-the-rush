@@ -5,6 +5,8 @@ frontend:
       commands:
         - node build.mjs
         - node --test test.mjs app.test.mjs
+        - node benchmark.mjs
+        - test -s dist/index.html
   artifacts:
     baseDirectory: dist
     files:

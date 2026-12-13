@@ -16,10 +16,26 @@ export function validate(c){
  for(const t of c.times)check(Array.isArray(t)&&t.length===3&&t.every(Number.isFinite)&&0<t[0]&&t[0]<=t[1]&&t[1]<=t[2]&&t[2]<=120)
  check(Array.isArray(c.caps)&&c.caps.length===2&&c.caps.every(x=>Number.isInteger(x)&&x>=1&&x<=10))
 }
-export function sample(c,rng){
- return Array.from({length:c.families},()=>[rng()*(c.cutoff??c.minutes),...c.times.map(t=>triangular(t,rng()))])
+export function arrival(u,pattern='even',weights){
+ if(pattern==='early')return u*u
+ if(pattern==='late')return 1-(1-u)**2
+ if(pattern==='middle')return triangular([0,.5,1],u)
+ if(pattern==='double')return u<.5?triangular([0,.25,.5],2*u):triangular([.5,.75,1],2*u-1)
+ if(pattern==='custom'){
+  const total=weights.reduce((a,b)=>a+b,0)
+  let slot=u*total
+  for(let i=0;i<weights.length;i++){
+   if(slot<weights[i])return (i+slot/weights[i])/weights.length
+   slot-=weights[i]
+  }
+  return 1
+ }
+ return u
 }
-export function run(rows,staff,warmup=0){
+export function sample(c,rng){
+ return Array.from({length:c.families},()=>[arrival(rng(),c.pattern,c.weights)*(c.cutoff??c.minutes),...c.times.map(t=>triangular(t,rng()))])
+}
+export function run(rows,staff,warmup=0,metrics=null,trace=null){
  check(staff.length===2&&staff.every(x=>Number.isInteger(x)&&x>=1&&x<=10))
  check(rows.length>0&&rows.every(r=>r.length===3&&r.every(Number.isFinite)&&r[0]>=0&&r[1]>0&&r[2]>0))
  let jobs=rows.map(([arrival,a,b],index)=>({index,ready:arrival,times:[a,b],wait:0}))
@@ -28,7 +44,16 @@ export function run(rows,staff,warmup=0){
   const free=Array(staff[i]).fill(0)
   for(const j of jobs){
    const next=Math.min(...free), start=Math.max(next,j.ready)
-   j.wait+=start-j.ready
+   const wait=start-j.ready
+   j.wait+=wait
+   if(metrics){
+    metrics.waits[i]+=wait/rows.length
+    metrics.busy[i]+=Math.max(0,Math.min(j.times[i],metrics.limit-start))/staff[i]/metrics.limit
+   }
+   if(trace){
+    if(!i)trace[j.index]=[j.ready]
+    trace[j.index].push(start,start+j.times[i],free.indexOf(next))
+   }
    j.ready=start+j.times[i]
    free[free.indexOf(next)]=j.ready
   }
@@ -40,24 +65,24 @@ export function run(rows,staff,warmup=0){
 export function search(c,days=4000){
  validate(c);check(Number.isInteger(days)&&days>0&&days<=10000)
  const rng=random(c.seed), plans=[]
- for(let a=1;a<=c.caps[0];a++)for(let b=1;b<=c.caps[1];b++)plans.push({staff:[a,b],sum:0,wait:0,late:0,extra:0,long:0,hits:0,squares:0})
+ for(let a=1;a<=c.caps[0];a++)for(let b=1;b<=c.caps[1];b++)plans.push({staff:[a,b],waits:[0,0],busy:[0,0],limit:c.minutes,sum:0,wait:0,late:0,extra:0,long:0,hits:0,squares:0})
  let floor=0,unlimited=0
  for(let d=0;d<days;d++){
   const rows=sample(c,rng)
   floor+=Math.max(0,Math.max(...rows.map(r=>r[0]))+c.times[0][0]+c.times[1][0]-c.minutes)
   unlimited+=Math.max(0,Math.max(...rows.map(([t,a,b])=>t+a+b))-c.minutes)
   for(const p of plans){
-   const r=run(rows,p.staff)
+   const r=run(rows,p.staff,0,p)
    p.squares+=r.fraction**2;p.long+=Number(r.finish>c.minutes+15);p.hits+=Number(r.fraction>=.9)
    p.sum+=r.fraction;p.wait+=r.meanWait;p.extra+=Math.max(0,r.finish-c.minutes);p.late+=Number(r.finish>c.minutes)
   }
  }
  // Union bound over all allocations. Each independent day contributes one bounded fraction.
  const margin=Math.sqrt(Math.log(2*plans.length/.05)/(2*days))
- const results=plans.map(({staff,sum,wait,late,extra,long,hits,squares})=>{
+ const results=plans.map(({staff,waits,busy,sum,wait,late,extra,long,hits,squares})=>{
   const mean=sum/days,low=Math.max(0,mean-margin),high=Math.min(1,mean+margin)
   const se=days>1?Math.sqrt(Math.max(0,squares-days*mean**2)/(days*(days-1))):null
-  return {staff,monteCarloSE:se,sessionHitRate:hits/days,lateOver15:long/days,total:staff[0]+staff[1],mean,low,high,meanWait:wait/days,meanMinutesPastClose:extra/days,overrunRate:late/days,status:low>=.9?'meets':high<.9?'misses':'uncertain'}
+  return {staff,stationWait:waits.map(n=>n/days),utilisation:busy.map(n=>n/days),monteCarloSE:se,sessionHitRate:hits/days,lateOver15:long/days,total:staff[0]+staff[1],mean,low,high,meanWait:wait/days,meanMinutesPastClose:extra/days,overrunRate:late/days,status:low>=.9?'meets':high<.9?'misses':'uncertain'}
  }).sort((a,b)=>a.total-b.total||b.mean-a.mean||a.meanWait-b.meanWait)
  const best=results.find(p=>p.status==='meets')
  const unresolved=results.some(p=>p.status==='uncertain'&&(!best||p.total<best.total))
@@ -71,4 +96,10 @@ export function checkClosing(report,maxRisk){
  const options=report.results.filter(p=>p.total===report.minimum&&p.status==='meets').sort((a,b)=>a.lateOver15-b.lateOver15)
  const best=options[0]
  return {decision:best.lateOver15<=maxRisk?'within observed cap':'observed cap exceeded',staff:best.staff,observedRisk:best.lateOver15,maxRisk}
+}
+
+export function replay(c,staff){
+ const trace=[]
+ run(sample(c,random(c.seed)),staff,0,null,trace)
+ return trace
 }

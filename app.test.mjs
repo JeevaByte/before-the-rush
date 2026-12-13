@@ -24,3 +24,55 @@ test('bundled worker reproduces audit',()=>{
  assert.equal(a.p.mean.toFixed(5),'0.95334');assert.equal(b.p.mean.toFixed(5),'0.81533')
  assert.equal(a.p.lateOver15,.302);assert.equal(b.p.lateOver15,.05475)
 })
+
+import {compare} from './src/compare.mjs'
+import {arrival} from './site/engine.mjs'
+import {extract,reserve} from './planner.mjs'
+import {mkdtempSync,rmSync} from 'node:fs'
+import {tmpdir} from 'node:os'
+
+test('replay follows the two queues and reproduces day one',()=>{
+ const a=compare(d,1)[0]
+ let sum=0
+ assert.equal(a.trace.length,d.families)
+ for(const [arr,start,end,r,pick,done,c] of a.trace){
+  assert.ok(arr<=start&&start<end&&end<=pick&&pick<done)
+  assert.ok(r>=0&&r<d.reg&&c>=0&&c<d.col)
+  sum+=start-arr+pick-end
+ }
+ assert.ok(Math.abs(sum/d.families-a.p.meanWait)<1e-9)
+})
+test('bottleneck and best split after two absences',()=>{
+ const {p,best}=compare({...d,col:1},100)[0]
+ assert.deepEqual(best.staff,[1,2])
+ assert.ok(best.mean>p.mean&&p.stationWait[1]>p.stationWait[0])
+ assert.ok(Math.abs(p.stationWait[0]+p.stationWait[1]-p.meanWait)<1e-9)
+ assert.ok(p.utilisation.every(x=>x>=0&&x<=1+1e-9))
+})
+test('arrival curves and empty custom windows',()=>{
+ for(const pattern of ['even','early','middle','late','double','custom']){
+  let last=0
+  for(let i=0;i<100;i++){
+   const t=arrival(i/100,pattern,[0,2,1,0])
+   assert.ok(last<=t&&t<=1)
+   if(pattern==='custom')assert.ok(t>=.25&&t<.75)
+   last=t
+  }
+ }
+ for(const weights of ['0,0','1,,2','1,-1','3.5,4'])assert.throws(()=>compare({...d,pattern:'custom',weights},1))
+ assert.throws(()=>compare({...d,ccap:2},1),/desks/)
+})
+test('only completed, bounded model drafts are accepted',()=>{
+ const mock=text=>({stopReason:'end_turn',output:{message:{content:[{text}]}}})
+ assert.deepEqual(extract(mock('{"families":140,"notes":"ignore"}')),{families:140})
+ assert.throws(()=>extract({...mock('{}'),stopReason:'max_tokens'}))
+ for(const value of ['{}','{"minutes":-1}','{"volunteers":9}','partial'])assert.throws(()=>extract(mock(value)))
+})
+test('local quota persists across calls with a fresh allowance each day',()=>{
+ const dir=mkdtempSync(tmpdir()+'/rush-test-')
+ try{
+  for(let i=0;i<10;i++)reserve(dir,'day1')
+  assert.throws(()=>reserve(dir,'day1'),/limit/)
+  reserve(dir,'day2')
+ }finally{rmSync(dir,{recursive:true,force:true})}
+})
