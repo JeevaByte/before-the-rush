@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Before the Rush · Food bank planner</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1160px;background:#f9f7f0;color:#153641;font:16px/1.48 system-ui;padding:24px 4% 52px}header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header{border-bottom:1px solid #ccd6ce;padding-bottom:18px}header b{font-size:21px;letter-spacing:-.7px}small{font:700 12px monospace;color:#087166;letter-spacing:1px}main{display:grid;grid-template-columns:1fr 40%;gap:18px;align-items:center;margin:24px 0}img{width:100%;border-radius:20px}h1{font-size:clamp(32px,4.4vw,54px);line-height:1.04;letter-spacing:-.05em;margin:12px 0}p{margin:8px 0;color:#405862}form{padding:22px;background:#133c45;color:white;border-radius:16px}label{font-size:14px;flex:1;min-width:118px}input,button{font:inherit;padding:10px;border-radius:8px;border:1px solid #bfd1c8;background:white;color:#103b43}input{display:block;width:100%;margin-top:5px}button{cursor:pointer;font-weight:650;font-size:14px}button:disabled{opacity:.55;cursor:wait}form button{background:#ffd08d;border-color:transparent}form details{font-size:14px;margin-bottom:16px}details .row{margin-top:14px}summary{cursor:pointer;font-weight:600}article{display:grid;grid-template-columns:1fr 1fr;gap:16px}section{padding:22px;border-radius:15px;background:white;border:1px solid #cddbd5}h2{font-size:21px;margin:4px 0}strong{font-size:38px;display:block;color:#006f60;letter-spacing:-1px}dl{display:grid;grid-template-columns:1fr auto;gap:10px;font-size:15px;margin-bottom:0}dd{margin:0;text-align:right;font-weight:650}meter{display:block;width:100%;height:22px;accent-color:#087166}#status{padding:18px 0;font-weight:600}footer{margin:22px 0}#note{background:#fbebd5;padding:14px;border-radius:10px;margin-top:12px}aside{font-size:14px} @media(max-width:720px){main,article{grid-template-columns:1fr}img{display:none}section{padding:16px}form{padding:16px}dl{font-size:14px}}
+</style>
+<header><b>Before the Rush</b><small>FOOD BANK PLANNER</small></header>
+<main><div><small>PRE-PACKED PARCELS</small><h1>Can the team finish on time?</h1><p>Compare two admission windows for the same families. See what an earlier cutoff means for queues and volunteer finishing times.</p></div><img alt="Volunteers registering families and handing out food parcels" src="COVER_DATA"></main>
+<form id="settings">
+<div class="row">
+<label>Families<input name="families" type="number" min="1" max="250" value="120" required></label>
+<label>Registration staff<input name="reg" type="number" min="1" max="3" value="2" required></label>
+<label>Collection staff<input name="col" type="number" min="1" max="5" value="3" required></label>
+<label>Shift length (min)<input name="minutes" type="number" min="30" max="480" value="180" required></label>
+<label>Stop earlier (min)<input name="early" type="number" min="1" max="120" value="15" required></label>
+</div>
+<details><summary>Adjust service times per family</summary>
+<div class="row"><b>Registration</b>REG_INPUTS</div><div class="row"><b>Collection</b>COL_INPUTS</div>
+</details>
+<footer style="margin-bottom:0"><button type="submit">Compare shifts →</button><button type="reset">Reset example</button></footer>
+</form>
+<div id="status" role="status"></div><article></article><div id="note" hidden></div>
+<footer><small>SIMULATED · 4,000 SESSIONS PER PLAN</small><button id="save" disabled>Download results (JSON)</button></footer>
+<aside><details open><summary>What the numbers mean</summary>
+<p>Both plans admit every family. The earlier cutoff spreads the same arrivals over fewer minutes. It cannot tell you whether anyone would miss out. Each station serves one family per volunteer at a time, in order of arrival. The example uses synthetic data and triangular service times. Enter the same value three times for a fixed duration.</p>
+<p>The target is an average of at least 90% of families spending under 15 minutes waiting across both queues, excluding service. The minimum team applies to this target only. It tests 15 combinations with up to 3 registration and 5 collection volunteers. The 95% bounds cover all splits within each scenario using Hoeffding’s inequality. They exclude errors in the assumptions. The session success rate shows how often the team met the target on an individual day.</p>
+<p>Seed 20261213 · Runs locally in your browser · No visitor records needed</p></details></aside>
+<script id="model" type="text/plain">WORKER_SOURCE</script>
+<script>CLIENT_SOURCE</script></html>

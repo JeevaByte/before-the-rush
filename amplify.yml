@@ -1,0 +1,11 @@
+version: 1
+frontend:
+  phases:
+    build:
+      commands:
+        - node build.mjs
+        - node --test test.mjs app.test.mjs
+  artifacts:
+    baseDirectory: dist
+    files:
+      - '**/*'
