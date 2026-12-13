@@ -6,8 +6,13 @@ const message=(s,bad=false)=>{$('status').textContent=s;$('status').className=ba
 let job,plans,config,prior,proposed,animation,finish,t=0
 const current=()=>plans[$('mode').selectedIndex]
 function stop(){cancelAnimationFrame(animation);animation=null;$('play').textContent='Play'}
+let topic
+function explain(){
+ $('answer').textContent=topic?(plans?'Model estimate · '+advice(current(),topic):'Run the comparison to see the estimate.'):''
+}
+for(const b of $('questions').querySelectorAll('button'))b.onclick=()=>{topic=b.dataset.topic;explain()}
 function clear(){
- stop();job?.terminate();plans=null;$('results').hidden=true;$('sharelink').hidden=true
+ stop();job?.terminate();plans=null;explain();$('results').hidden=true;$('sharelink').hidden=true
  $('custom').hidden=field('pattern').value!=='custom'
  message('Settings changed. Compare shifts to refresh.')
 }
@@ -15,10 +20,16 @@ function load(o){
  for(const k of keys)if(Object.hasOwn(o,k))field(k).value=o[k]
  clear()
 }
+function expand(open){
+ form.classList.toggle('expanded',open)
+ $('edit').setAttribute('aria-expanded',open)
+ $('edit').textContent=open?'Hide settings':'Edit shift & stress tests'
+}
+$('edit').onclick=()=>expand(!form.classList.contains('expanded'))
 function simulate(){
  clear()
  if(!form.checkValidity()){
-  const input=form.querySelector(':invalid')
+  expand(true);const input=form.querySelector(':invalid')
   const fold=input.closest('details');if(fold)fold.open=true
   input.reportValidity();message('Review the highlighted setting.',true);return
  }
@@ -29,8 +40,8 @@ function simulate(){
   const w=job=new Worker(url)
   w.onmessage=({data})=>{
    w.terminate();if(w!==job)return
-   if(data.error)return message(data.error,true)
-   plans=data;render()
+   if(data.error){expand(true);return message(data.error,true)}
+   plans=data;render();if(matchMedia('(max-width:740px)').matches)expand(false)
   }
   w.onerror=()=>message('Worker failed. Try opening in Chrome.',true)
   w.postMessage(config)
@@ -47,7 +58,18 @@ function render(){
  const {scenario:s,p,best,report:r,trace}=current()
  $('results').hidden=false
  message(s.families+' families · '+p.total+' volunteers · '+s.minutes+' min shift · '+s.cutoff+' min intake')
- $('kpis').innerHTML=[[pct(p.mean),'Wait under 15 min'],[min(p.meanWait),'Average wait'],[pct(p.lateOver15),'Finish over 15 min late']].map(([a,b])=>'<div><strong>'+a+'</strong>'+b+'</div>').join('')
+ explain()
+ const late=p.lateOver15<=config.risk/100
+ const hit=p.status==='meets'
+ const metrics=[
+  ['Under 15 minutes',pct(p.mean),hit?'90% target met':p.status==='misses'?'Below 90% target':'Target uncertain',hit],
+  ['Average wait',min(p.meanWait),'Both queues combined',null],
+  ['Over 15 min late',pct(p.lateOver15),(late?'Within ':'Above ')+config.risk+'% limit',late]]
+ $('kpis').innerHTML=metrics.map(([title,value,note,ok])=>'<div class="'+(ok===null?'':ok?'good':'warn')+'"><b>'+title+'</b><strong>'+value+'</strong><span>'+note+'</span></div>').join('')
+ $('verdict').textContent=hit?(late?'Both planning targets met':'Waiting target met, late finishes above limit'):p.status==='misses'?'Waiting target missed':'Waiting target uncertain'
+ const alternative=best.mean>p.mean+.00005
+ $('reason').textContent=alternative?'Try '+best.staff[0]+' at registration and '+best.staff[1]+' at collection with the same team. Estimated share under 15 minutes rises to '+pct(best.mean)+'.':!hit&&r.minimum?'Test a team of '+r.minimum+' volunteers for the waiting target.':!late?'Compare an earlier intake cutoff and check its effect on waiting.':'This split gives the highest estimated share under 15 minutes for this team size.'
+ showBaseline()
  const names=['Registration','Collection']
  $('stations').innerHTML=names.map((name,i)=>'<div><b>'+name+'</b><p>'+min(p.stationWait[i])+' waiting</p>'+pct(p.utilisation[i])+' busy<meter aria-label="'+name+' busy" min="0" max="1" value="'+p.utilisation[i]+'"></meter></div>').join('')
  const slow=Number(p.stationWait[1]>p.stationWait[0])
@@ -70,6 +92,7 @@ function render(){
   return {time,n:trace.filter(([a,b,c,,d])=>a<=time&&time<b||c<=time&&time<d).length}
  })
  const high=bars.reduce((a,b)=>b.n>a.n?b:a)
+ $('axis').replaceChildren(...[0,.25,.5,.75,1].map(x=>{const label=document.createElement('span');label.textContent=Math.round(x*finish)+' min';return label}))
  $('chart').replaceChildren()
  for(const {time,n} of bars){
   const el=document.createElement('button')
@@ -86,6 +109,12 @@ $('apply').onclick=()=>{const [reg,col]=current().best.staff;change({reg,col})}
 const ctx=$('scene').getContext('2d')
 function draw(time){
  t=Math.min(time,finish);$('seek').value=t
+ const idx=Math.min(23,Math.floor(t*24/finish))
+ const active=$('chart').children[idx]
+ if(active&&!active.classList.contains('active')){
+  $('chart').querySelector('.active')?.classList.remove('active')
+  active.classList.add('active')
+ }
  const {trace,p}=current()
  ctx.setTransform(2,0,0,2,0,0);ctx.clearRect(0,0,720,216)
  const waiting=[0,0],done=trace.filter(x=>x[5]<=t).length
@@ -153,6 +182,7 @@ $('parse').onclick=async()=>{
  const text=$('prompt').value.toLowerCase()
  const num=re=>Number(text.match(re)?.[1])
  let n=num(/(\d+)\s*(?:families|visitors|households)/),v=num(/(\d+)\s*(?:volunteers|staff|people)/),h=num(/(\d+(?:\.\d+)?)\s*hours?/)
+ let pattern=[['early',/opening rush|early rush/],['middle',/mid.shift peak/],['late',/late rush|last.minute rush/],['double',/two peaks/],['even',/even throughout/]].find(([,re])=>re.test(text))?.[0]
  let source='Local rules. '
  $('accept').hidden=true
  if(!$('cloud').hidden&&$('optin').checked){
@@ -162,19 +192,20 @@ $('parse').onclick=async()=>{
    const response=await fetch('/api/plan',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text}),signal:AbortSignal.timeout(9500)})
    if(!response.ok)throw Error()
    const data=await response.json()
-   n=data.families;v=data.volunteers;h=data.minutes/60
+   n=data.families;v=data.volunteers;h=data.minutes/60;pattern=data.pattern??pattern
    source='Bedrock draft. '
   }catch{source='Bedrock unavailable. Using local rules. '}
   finally{$('parse').disabled=false}
   if(text!==$('prompt').value.toLowerCase()||!$('optin').checked)return
  }
  const d=read();proposed={}
+ if(pattern)proposed.pattern=pattern
  if(n)proposed.families=n
  if(v)Object.assign(proposed,split(v,d))
  if(h)proposed.minutes=Math.round(h*60)
- const ok=Object.keys(proposed).length>0&&(!v||(v>=2&&v<=d.rcap+d.ccap))
+ const ok=(!n||n<=250)&&(!h||(h>=.5&&h<=8))&&Object.keys(proposed).length>0&&(!v||(v>=2&&v<=d.rcap+d.ccap))
  $('accept').hidden=!ok
- $('suggestion').textContent=ok?source+Object.entries(proposed).map(([k,v])=>k+' '+v).join(' · ')+'. Check this split and the assumed times. Other settings stay unchanged.':'Use numeric counts and a team that fits the desks.'
+ $('suggestion').textContent=ok?source+Object.entries(proposed).map(([k,v])=>({reg:'Registration',col:'Collection',minutes:'Minutes',pattern:'Arrivals',families:'Families'}[k]+' '+v)).join(' · ')+'. Check this split and the assumed times. Other settings stay unchanged.':'Use numeric counts and a team that fits the desks.'
 }
 $('accept').onclick=()=>{change(proposed);$('accept').hidden=true}
 const key='rush-saved-v1'
@@ -215,5 +246,35 @@ function openLink(){
  if(params.has('families')&&location.hash.length<2048)load(Object.fromEntries(params))
  simulate()
 }
-list();openLink()
+
 window.onhashchange=()=>{if(location.hash.includes('families='))openLink()}
+
+let pinned
+function showBaseline(){
+ const panel=$('versus')
+ panel.replaceChildren()
+ $('unpin').hidden=!pinned
+ $('pin').textContent=pinned?'Replace pinned shift':'Pin current shift'
+ if(!pinned){
+  $('reference').textContent='Pin a result, then change the settings or load a saved shift to see the difference.'
+  return
+ }
+ const a=pinned.p,b=current().p,s=pinned.scenario
+ $('reference').textContent='Pinned for this tab · '+s.families+' families · '+s.minutes+' min shift · '+s.cutoff+' min intake · '+s.pattern+' arrivals. Changes are current minus pinned.'
+ const delta=(x,unit)=>Math.abs(x)<.005?'—':(x>0?'+':'')+x.toFixed(2)+unit
+ panel.innerHTML=table(['Metric','Pinned','Current','Change'],[
+  ['Registration + collection',a.staff.join(' + '),b.staff.join(' + '),delta(b.total-a.total,' staff')],
+  ['Under 15 min',pct(a.mean),pct(b.mean),delta((b.mean-a.mean)*100,' pp')],
+  ['Mean wait',min(a.meanWait),min(b.meanWait),delta(b.meanWait-a.meanWait,' min')],
+  ['Over 15 min late',pct(a.lateOver15),pct(b.lateOver15),delta((b.lateOver15-a.lateOver15)*100,' pp')],
+  ['Mean overrun',min(a.meanMinutesPastClose),min(b.meanMinutesPastClose),delta(b.meanMinutesPastClose-a.meanMinutesPastClose,' min')]
+ ])
+ const note=document.createElement('p')
+ note.className='fine'
+ note.textContent='pp = percentage points. Differences are simulated estimates.'
+ panel.append(note)
+}
+$('pin').onclick=()=>{pinned=current();showBaseline()}
+$('unpin').onclick=()=>{pinned=null;showBaseline()}
+
+list();openLink()

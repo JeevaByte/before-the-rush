@@ -1,0 +1,30 @@
+:root{--ink:#142f3d;--sea:#05685b;--line:#d9e3e1;--mute:#506974}
+body{max-width:1460px;background:#f4f7f6;color:var(--ink);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header{padding:16px 0}header b:before{content:"↗";background:var(--sea);color:white;padding:5px 8px;border-radius:10px;font-size:18px}
+nav{gap:22px;color:var(--mute)}nav a:hover{color:var(--sea)}header small{background:#dff2e9;border-radius:20px;padding:8px 13px}
+#heading{margin:20px 0;position:relative;border-radius:18px;overflow:hidden;background:#113947;color:white;padding:25px 3%}
+#heading>div{position:relative;z-index:1;width:69%}#heading p{color:#d8ebe9;margin-bottom:14px}#heading img{position:absolute;right:0;top:0;height:100%;width:36%;object-fit:cover;border-radius:0;mask-image:linear-gradient(to right,transparent,#000 45%)}
+#heading #status{font-size:14px;color:#99efce}#heading #status.bad{color:#ffd792}
+main{grid-template-columns:304px minmax(0,1fr)}aside,section,details.box,.kpis div{border:1px solid var(--line);box-shadow:0 3px 6px #18373804;border-radius:15px}
+aside{padding:18px}aside>details:first-child{background:#e6f5ef;margin-bottom:18px!important;padding:4px 12px;color:var(--sea);border-radius:10px}
+input,select,textarea,button{border-color:#cbdad7;padding:10px}input,select,textarea{background:#f9fbfa}input[type=checkbox]{display:inline;width:auto}label{color:#34535c}button{color:var(--sea)}:focus-visible{outline:3px solid #df913d;outline-offset:2px}
+#settings h2{margin-bottom:15px}#settings button[type=reset]{width:100%;border:none}
+#stress{display:flex;flex-wrap:wrap;gap:4px}#stress button{font-size:12px;padding:7px}
+.kpis div{background:white;color:var(--mute);display:flex;flex-direction:column;gap:5px;padding:17px 20px}
+.kpis strong,.kpis div:last-child strong{color:var(--ink);font-variant-numeric:tabular-nums;line-height:1.15}
+.kpis b{order:-1;font-weight:600;font-size:14px}.kpis span{font-size:12px;line-height:1.35}
+.kpis .good span,.good{color:#056655}.kpis .warn span,.warn{color:#984409}
+#decision{display:flex;align-items:center;gap:16px;justify-content:space-between;border:1px solid #bbded4;background:#e4f4ed;padding:14px 18px;border-radius:12px;margin-bottom:16px}
+#decision p{margin:0;font-size:14px}#decision b{display:block;margin-bottom:4px}#decision a{font-size:13px;white-space:nowrap;font-weight:bold;color:var(--sea)}
+section h2{font-size:21px}#playback footer{margin-bottom:6px}footer h2{margin:0}
+#scene{background:#f0f6f5}#play,#pin,#apply:not(:disabled){background:var(--sea);color:white}#play{min-width:70px}
+#chart{background:repeating-linear-gradient(to top,#dce9e5 0 1px,transparent 1px 25%);gap:5px;margin-bottom:2px}
+#chart button{background:#70b5a6}#chart button.active{background:#054f46}#chart button:hover{background:#cb6e28}
+#axis{display:flex;justify-content:space-between;color:var(--mute);font-size:12px;margin-bottom:10px}
+#stations>div{padding:14px;background:#f2f7f6;border-radius:10px}#stations p{margin:5px 0}
+#staff th,section th{background:#f1f6f5}td{font-variant-numeric:tabular-nums}#versus{margin-top:14px}
+#baseline .row{justify-content:space-between}#baseline h2{margin:0}#baseline p{margin-top:10px}
+@media(max-width:980px){main{grid-template-columns:245px minmax(0,1fr);gap:12px}.kpis div{padding:11px}.kpis b{font-size:12px}#chart{gap:3px}}
+@media(max-width:740px){main{display:flex;flex-direction:column}main>div,aside{width:100%}header small{font-size:9px}header b{font-size:18px}#heading{padding:18px;margin:12px 0}#heading>div{width:100%}#heading p{font-size:14px}aside{margin:0}.kpis div{padding:10px 6px}.kpis strong{font-size:clamp(17px,5.3vw,25px)}.kpis b{min-height:32px}.kpis span{font-size:11px}#decision{align-items:start;flex-direction:column;gap:6px}#scene{min-width:0}#clock{font-size:12px}#seek{order:4;flex-basis:100%;height:28px}#chart{gap:2px}section h2{font-size:18px}#settings:not(.expanded){display:none}#edit{width:100%}aside:not(:has(.expanded)) details:not(:first-child){display:none}aside>details:first-child{margin-bottom:6px!important}#settings{margin-top:15px}aside:has(.expanded) #edit{background:#eef6f4}}
+@media(min-width:741px){#edit{display:none}}
+@media print{main{display:block}#heading,#decision,.kpis div,section{background:white;color:black;box-shadow:none;padding:5px;margin:4px 0}#heading>div{width:100%}#heading p,#status,#decision a,#edit{display:none}h1{font-size:19px}section h2{font-size:15px}.kpis strong{font-size:20px}section{break-inside:avoid}td,th{font-size:11px}#baseline:has(#versus:empty){display:none}#actions{display:none}}

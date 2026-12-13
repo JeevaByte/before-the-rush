@@ -10,11 +10,11 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:10px 7px;
 @media(max-width:740px){main{display:block}aside{margin-bottom:16px}#heading img,nav{display:none}.kpis{gap:5px}.kpis div{font-size:12px}.pair{gap:6px}td,th{padding:7px 4px}#scene{min-width:495px}}
 @media print{body{background:white;font-size:11px}main{display:block}aside,button,nav,select,input,details,#heading img,#playback,#actions,#status{display:none!important}.kpis div,.kpis strong,.kpis div:last-child strong{background:white;color:black}section{break-inside:avoid;margin:0 0 8px;padding:7px}.scroll{overflow:visible}#report{display:block}header{padding:5px}td,th{padding:4px}#chart button{display:block!important;print-color-adjust:exact}}
 </style>
-<header><b>Before the Rush</b><nav><a href="#playback">Replay</a><a href="#staff">Staffing</a><a href="#library">Saved shifts</a><a href="#method">Method</a></nav><small>FOOD BANK PLANNER</small></header>
-<div id="heading"><div><h1>Plan the next shift</h1><p>Compare queues and late finishes for pre-packed parcel collection.</p><div id="status" role="status"></div></div><img src="COVER_DATA" alt="Food bank registration and parcel collection"></div>
+<header><b>Before the Rush</b><nav><a href="#playback">Replay</a><a href="#staff">Staffing</a><a href="#baseline">Compare</a><a href="#library">Saved shifts</a><a href="#method">Method</a></nav><small>FOOD BANK PLANNER</small></header>
+<div id="heading"><div><h1>Plan your next shift</h1><p>Test staffing, queues and closing time before families arrive.</p><div id="status" role="status"></div></div><img src="COVER_DATA" alt="Food bank registration and parcel collection"></div>
 <main><aside>
-<details style="margin:0;border:0"><summary>Planning assistant</summary><p>Local rules by default. Enter numbers like “150 families, 6 volunteers, 3 hours”. Use anonymous counts only.</p><div id="cloud" hidden><label><input type="checkbox" id="optin"> Send this text to Amazon Bedrock for extraction. AWS charges may apply.</label></div><textarea maxlength="800" id="prompt" rows="3">150 families, 6 volunteers, 3 hours</textarea><button id="parse">Preview settings</button><p id="suggestion"></p><button id="accept" hidden>Use these inputs</button></details>
-<form id="settings" novalidate>
+<details style="margin:0;border:0"><summary>Planning assistant</summary><p>Ask about the selected simulation</p><div id="questions"><button data-topic="team">How many volunteers?</button><button data-topic="delay">Where is the delay?</button><button data-topic="close">Why finish late?</button></div><p id="answer" role="status"></p><h3>Describe a new shift</h3><p>Local rules by default. Enter numbers like “150 families, 6 volunteers, 3 hours”. Use anonymous counts only.</p><div id="cloud" hidden><label><input type="checkbox" id="optin"> Send this text to Amazon Bedrock for extraction. AWS charges may apply.</label></div><textarea maxlength="800" id="prompt" rows="3">150 families, 6 volunteers, 3 hours, opening rush</textarea><button id="parse">Preview settings</button><p id="suggestion"></p><button id="accept" hidden>Use these inputs</button></details>
+<button id="edit" aria-controls="settings" aria-expanded="false">Edit shift &amp; stress tests</button><form id="settings" novalidate>
 <h2>Shift settings</h2><div class="pair"><label>Families<input name="families" type="number" min="1" max="250" value="120" required></label><label>Length (min)<input name="minutes" type="number" min="30" max="480" value="180" required></label></div>
 <div class="pair"><label>Registration<input name="reg" type="number" min="1" max="3" value="2" required></label><label>Collection<input name="col" type="number" min="1" max="5" value="3" required></label></div>
 <label>Stop arrivals earlier by (min)<input name="early" type="number" min="1" max="120" value="15" required></label>
@@ -29,11 +29,13 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:10px 7px;
 </aside>
 <div><div id="results" hidden>
 <div class="kpis" id="kpis"></div>
+<div id="decision"><div><b id="verdict"></b><p id="reason"></p></div><a href="#staff">View staffing ↓</a></div>
 <section id="playback"><footer><h2>Shift replay</h2><div class="row"><select aria-label="Replay plan" id="mode"><option>Until closing</option><option>Earlier cutoff</option></select></div></footer>
-<p class="fine">One simulated day · Each dot is a family. Scroll across on small screens.</p>
+<p class="fine">One simulated day · Each dot is a family. Select a bar to jump to that minute.</p>
 <div class="scroll"><canvas id="scene" width="1440" height="432" aria-label="Animated queues and active volunteers at registration and collection"></canvas></div>
 <div class="row"><button id="play">Play</button><button id="restart">Restart</button><select aria-label="Playback speed" id="speed"><option>1×</option><option>5×</option><option selected>20×</option></select><input id="seek" type="range" min="0" step=".01" aria-label="Replay minute"><span id="clock"></span></div>
-<p class="fine" id="counts"></p><small>WAITING FAMILIES THROUGH THE SHIFT</small><div id="chart"></div><p class="fine" id="peak"></p></section>
+<p class="fine" id="counts"></p><small>WAITING FAMILIES THROUGH THE SHIFT</small><div id="chart"></div><div id="axis"></div><p class="fine" id="peak"></p></section>
+<section id="baseline"><div class="row"><h2>Compare shifts</h2><div class="row"><button id="pin">Pin current shift</button><button hidden id="unpin">Clear</button></div></div><p id="reference">Pin a result, then change the settings or load a saved shift to see the difference.</p><div class="scroll" id="versus"></div></section>
 <section><h2>Where do families wait?</h2><div id="stations" class="pair"></div><div class="tag" id="bottleneck"></div></section>
 <section id="staff"><h2>Volunteer assignments</h2><p class="fine">First number is registration, second is collection. The minimum tests the waiting target only.</p><p id="closing"></p><div id="plans" class="scroll"></div><button id="apply">Apply suggested split</button></section>
 <section><h2>What if intake ends earlier?</h2><div id="comparison" class="scroll"></div><div class="tag" id="insight"></div></section>

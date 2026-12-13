@@ -76,3 +76,16 @@ test('local quota persists across calls with a fresh allowance each day',()=>{
   reserve(dir,'day2')
  }finally{rmSync(dir,{recursive:true,force:true})}
 })
+
+import {advice} from './src/advice.mjs'
+test('planning answers use the selected model output',()=>{
+ const [plan]=compare({...d,col:1},100)
+ assert.match(advice(plan,'delay'),/Collection has the longer wait/)
+ assert.ok(advice(plan,'close').includes(plan.report.meanUnlimitedOverrun.toFixed(1)+' minutes past closing'))
+ assert.match(advice(plan,'team'),/no confirmed minimum/)
+})
+test('assistant only accepts known demand patterns',()=>{
+ const draft=pattern=>({stopReason:'end_turn',output:{message:{content:[{text:JSON.stringify({pattern})}]}}})
+ assert.deepEqual(extract(draft('double')),{pattern:'double'})
+ assert.throws(()=>extract(draft('other')))
+})

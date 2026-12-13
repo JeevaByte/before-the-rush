@@ -30,3 +30,9 @@ Only enable paid inference after confirming eligibility, costs and model access.
 Opting in sends up to 800 characters to Bedrock on preview. Omit names and identifiers. The server issues one request at a time with an eight-second CLI timeout, 300 output tokens and ten attempts per UTC day per local home directory. These limits do not cap charges in currency. The server uses a private temporary file for the request and keeps empty quota markers. Avoid enabling CLI history or request logging. Incomplete responses and errors fall back to local rules. Confirm counts and the proposed split before simulation. Results and explanations always come from the engine and templates.
 
 Model parsing and quota tests use synthetic responses. Live inference remains unverified. See [Amplify build notes](docs/amplify.md).
+
+## Comparing alternatives
+
+Select **Pin current shift** to retain one result in the current tab. Change the intake cutoff, apply a stress test or load a saved shift. The comparison reports changes in staffing, wait, overrun and late finishes. Percentage changes are shown in percentage points. The pin clears on reload.
+
+On small screens use **Edit shift & stress tests** for settings, saved shifts and stress tests. The planning assistant answers three questions from the selected simulation using local templates. These answers need no credentials. The text preview accepts example phrases such as “150 families, 6 volunteers, 3 hours, opening rush”. Review the proposed settings before applying them.
