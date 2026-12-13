@@ -1,5 +1,7 @@
 # Before the Rush
 
+[Open the live planner on AWS Amplify](https://main.d376y35e5ak2vx.amplifyapp.com/)
+
 A browser-based comparison of volunteer staffing and admission cutoffs for a pre-packed food bank. No account, APIs or package installation required.
 
 Run `node build.mjs` with Node 22 or newer and open `dist/index.html` directly in a modern browser. The file includes the simulation worker and artwork. For static deployment publish dist. No package installation required.

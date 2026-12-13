@@ -16,4 +16,10 @@ Installed SKILL.md SHA-256 was `14ff3d0279a0b3cd783ef6f13881cd97fbfe05a9ff7fe2bf
 
 We used the existing-project hosting guidance to retain the frontend build in amplify.yml. Select Node 22 for the build environment. The build bundles the worker and page, runs the test suite and mathematical benchmark, and verifies the output exists. Hosting publishes only dist, excluding the local Bedrock server and all local configuration.
 
-This records local setup and use. AWS authentication expired before a deployment could be verified. Record the Amplify build ID and public URL after the first successful deployment.
+## First public deployment
+
+On 13 December 2026, Amplify Hosting in `us-east-1` reported `SUCCEED` for manual deployment job 1 on branch `main`. The [public planner](https://main.d376y35e5ak2vx.amplifyapp.com/) was built locally from commit `802c9d5` and uploaded as a ZIP containing only index.html. The downloaded HTML matched the local build byte for byte.
+
+SHA-256 of index.html was `43b76baced4b0fd7098fb649eb88abb15cb473ff21a9e411dd2373097cb9f873`.
+
+GitHub Actions checks the repository. This manual deployment did not run amplify.yml or enable automatic publishing. Future code changes need another deployment.
