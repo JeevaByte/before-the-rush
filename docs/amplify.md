@@ -29,3 +29,5 @@ GitHub Actions checks the repository. This manual deployment did not run amplify
 The publish job stays disabled until the Actions repository variable AMPLIFY_ROLE_ARN points to an AWS role for GitHub OIDC. Restrict trust to token.actions.githubusercontent.com with audience sts.amazonaws.com and exact subject repo:JeevaByte/before-the-rush:ref:refs/heads/main. Limit permissions to amplify:CreateDeployment and amplify:StartDeployment for the main branch of app d376y35e5ak2vx and amplify:GetJob for its jobs in us-east-1. No AWS keys go in GitHub.
 
 After configuration, push to main and check the publish job and the public URL. Clear the variable to stop future automatic deployments. The workflow uploads only the tested index.html. It does not require connecting a new Amplify app.
+
+The proposed workflow is staged in docs/amplify-workflow.yml. Install it as .github/workflows/test.yml before enabling the role variable.
