@@ -26,7 +26,8 @@ function expand(open){
  $('edit').textContent=open?'Hide settings':'Edit shift & stress tests'
 }
 $('edit').onclick=()=>expand(!form.classList.contains('expanded'))
-function simulate(){
+function simulate(destination=null){
+ pendingLink=destination
  clear()
  if(!form.checkValidity()){
   expand(true);const input=form.querySelector(':invalid')
@@ -42,6 +43,7 @@ function simulate(){
    w.terminate();if(w!==job)return
    if(data.error){expand(true);return message(data.error,true)}
    plans=data;render();if(matchMedia('(max-width:740px)').matches)expand(false)
+   if(pendingLink){jump(pendingLink);pendingLink=null}
   }
   w.onerror=()=>message('Worker failed. Try opening in Chrome.',true)
   w.postMessage(config)
@@ -277,4 +279,43 @@ function showBaseline(){
 $('pin').onclick=()=>{pinned=current();showBaseline()}
 $('unpin').onclick=()=>{pinned=null;showBaseline()}
 
+let pendingLink
 list();openLink()
+
+const menu=$('sections'), navigation=$('navigation')
+function toggleMenu(open){menu.setAttribute('aria-expanded',String(open))}
+menu.onclick=()=>toggleMenu(menu.getAttribute('aria-expanded')!=='true')
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&menu.getAttribute('aria-expanded')==='true'){toggleMenu(false);menu.focus()}
+})
+for(const type of ['click','focusin'])document.addEventListener(type,e=>{
+ if(!navigation.contains(e.target)&&!menu.contains(e.target))toggleMenu(false)
+})
+function jump(link){
+ const target=$(link.hash.slice(1))
+ if(target===form||target===$('library'))expand(true)
+ if(target.tagName==='DETAILS')target.open=true
+ for(const a of navigation.querySelectorAll('a'))a.removeAttribute('aria-current')
+ link.setAttribute('aria-current','location')
+ target.tabIndex=-1
+ target.focus({preventScroll:true})
+ target.scrollIntoView({block:'start'})
+}
+navigation.onclick=e=>{
+ const link=e.target.closest('a')
+ if(!link||e.ctrlKey||e.metaKey||e.shiftKey)return
+ e.preventDefault()
+ toggleMenu(false)
+ pendingLink=null
+ if($('results').hidden&&$('results').contains($(link.hash.slice(1)))){
+  simulate(link)
+ }else jump(link)
+}
+$('examples').onchange=e=>{
+ const sample=[null,[45,120,1,2,'even'],[100,180,2,3,'early'],[90,150,2,3,'late']][e.target.selectedIndex]
+ if(!sample)return
+ const [families,minutes,reg,col,pattern]=sample
+ e.target.selectedIndex=0
+ const defaults=Object.fromEntries(keys.map(k=>[k,field(k).defaultValue]))
+ change({...defaults,families,minutes,reg,col,pattern})
+}

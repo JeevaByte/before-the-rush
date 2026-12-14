@@ -38,3 +38,22 @@ Model parsing and quota tests use synthetic responses. Live inference remains un
 Select **Pin current shift** to retain one result in the current tab. Change the intake cutoff, apply a stress test or load a saved shift. The comparison reports changes in staffing, wait, overrun and late finishes. Percentage changes are shown in percentage points. The pin clears on reload.
 
 On small screens use **Edit shift & stress tests** for settings, saved shifts and stress tests. The planning assistant answers three questions from the selected simulation using local templates. These answers need no credentials. The text preview accepts example phrases such as “150 families, 6 volunteers, 3 hours, opening rush”. Review the proposed settings before applying them.
+
+## Try a shift
+
+Choose Quiet morning, Opening rush or After work. These are synthetic examples that replace the current settings. Pin the result in Compare, then try another shift. On narrower screens, open Sections in the top bar to jump directly to staffing, saved shifts or replay.
+
+## Architecture
+
+```mermaid
+flowchart TD
+  A[GitHub main] --> B[Build and test]
+  B --> C[Single HTML artifact]
+  C -->|When AWS role is configured| D[Amplify Hosting]
+  D --> E[Browser planner]
+  E -->|Shift settings| F[Simulation worker]
+  F -->|Estimates| E
+  E <-->|Saved shifts| G[Browser local storage]
+```
+
+See [publishing setup](docs/amplify.md) for the deployment switch.

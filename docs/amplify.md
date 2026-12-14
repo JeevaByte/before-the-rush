@@ -23,3 +23,9 @@ On 13 December 2026, Amplify Hosting in `us-east-1` reported `SUCCEED` for manua
 SHA-256 of index.html was `43b76baced4b0fd7098fb649eb88abb15cb473ff21a9e411dd2373097cb9f873`.
 
 GitHub Actions checks the repository. This manual deployment did not run amplify.yml or enable automatic publishing. Future code changes need another deployment.
+
+## Automated releases to the manual branch
+
+The publish job stays disabled until the Actions repository variable AMPLIFY_ROLE_ARN points to an AWS role for GitHub OIDC. Restrict trust to token.actions.githubusercontent.com with audience sts.amazonaws.com and exact subject repo:JeevaByte/before-the-rush:ref:refs/heads/main. Limit permissions to amplify:CreateDeployment and amplify:StartDeployment for the main branch of app d376y35e5ak2vx and amplify:GetJob for its jobs in us-east-1. No AWS keys go in GitHub.
+
+After configuration, push to main and check the publish job and the public URL. Clear the variable to stop future automatic deployments. The workflow uploads only the tested index.html. It does not require connecting a new Amplify app.
