@@ -72,6 +72,12 @@ function render(){
  const alternative=best.mean>p.mean+.00005
  $('reason').textContent=alternative?'Try '+best.staff[0]+' at registration and '+best.staff[1]+' at collection with the same team. Estimated share under 15 minutes rises to '+pct(best.mean)+'.':!hit&&r.minimum?'Test a team of '+r.minimum+' volunteers for the waiting target.':!late?'Compare an earlier intake cutoff and check its effect on waiting.':'This split gives the highest estimated share under 15 minutes for this team size.'
  showBaseline()
+ quick.hidden=!alternative
+ impact.hidden=!pinned
+ if(pinned){
+  const saved=pinned.p.meanWait-p.meanWait
+  impact.textContent='Compared with pinned shift · '+pinned.p.staff.join(' + ')+' → '+p.staff.join(' + ')+' volunteers · '+(Math.abs(saved)<.05?'No material change in average wait':min(Math.abs(saved))+(saved>0?' less':' more')+' average wait')+'.'
+ }
  const names=['Registration','Collection']
  $('stations').innerHTML=names.map((name,i)=>'<div><b>'+name+'</b><p>'+min(p.stationWait[i])+' waiting</p>'+pct(p.utilisation[i])+' busy<meter aria-label="'+name+' busy" min="0" max="1" value="'+p.utilisation[i]+'"></meter></div>').join('')
  const slow=Number(p.stationWait[1]>p.stationWait[0])
@@ -312,10 +318,25 @@ navigation.onclick=e=>{
  }else jump(link)
 }
 $('examples').onchange=e=>{
- const sample=[null,[45,120,1,2,'even'],[100,180,2,3,'early'],[90,150,2,3,'late']][e.target.selectedIndex]
+ const sample=[null,[45,120,1,2,'even'],[100,180,2,3,'early'],[90,150,2,3,'late'],[100,180,3,2,'even']][e.target.selectedIndex]
  if(!sample)return
  const [families,minutes,reg,col,pattern]=sample
+ $('mode').selectedIndex=0
  e.target.selectedIndex=0
  const defaults=Object.fromEntries(keys.map(k=>[k,field(k).defaultValue]))
  change({...defaults,families,minutes,reg,col,pattern})
 }
+
+$('examples').add(new Option('Collection bottleneck · 100 families'))
+const quick=document.createElement('button')
+quick.type='button'
+quick.className='primary'
+quick.textContent='Pin this shift & try suggested split'
+quick.onclick=()=>{
+ if(pinned&&pinned!==current()&&!confirm('Replace your pinned comparison with this shift?'))return
+ pinned=current()
+ $('apply').click()
+}
+const impact=document.createElement('p')
+impact.setAttribute('role','status')
+$('reason').after(quick,impact)
