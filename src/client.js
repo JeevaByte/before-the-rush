@@ -245,7 +245,7 @@ $('share').onclick=async()=>{
 }
 $('download').onclick=()=>{
  const a=document.createElement('a')
- a.href=URL.createObjectURL(new Blob([JSON.stringify({source:'Simulation',config,plans},null,2)],{type:'application/json'}))
+ a.href=URL.createObjectURL(new Blob([JSON.stringify({source:'Simulation',config,plans,selectedCutoff:current().scenario.cutoff,briefing:briefing(),pinned:pinned?{scenario:pinned.scenario,p:pinned.p}:null},null,2)],{type:'application/json'}))
  a.download='before-the-rush.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
 }
 $('print').onclick=()=>window.print()
@@ -340,3 +340,43 @@ quick.onclick=()=>{
 const impact=document.createElement('p')
 impact.setAttribute('role','status')
 $('reason').after(quick,impact)
+
+const cover=document.createElement('div')
+cover.innerHTML='<h3>If volunteers cancel</h3><p>Each row shows the split with the highest estimated share under 15 minutes within your desk limits. Check the rota, available space and training before moving anyone.</p><div class="scroll"></div>'
+$('apply').after(cover)
+function coverOptions(){
+ const {report,p}=current()
+ return [1,2].map(absent=>report.results.filter(x=>x.total===p.total-absent)
+  .sort((a,b)=>b.mean-a.mean||a.lateOver15-b.lateOver15||a.meanWait-b.meanWait)[0])
+}
+function renderCover(){
+ cover.querySelector('.scroll').innerHTML=table(['Absent','Reg + collection','Under 15','Late >15'],coverOptions().map((x,i)=>
+  x?[i+1,x.staff.join(' + '),pct(x.mean),pct(x.lateOver15)]:[i+1,'Cannot cover both stations','—','—']))
+}
+function briefing(){
+ const {p,scenario:s}=current()
+ return [
+  'Before the Rush | Volunteer briefing',
+  'Simulation only. Confirm timings, role training, space and rota before opening.',
+  $('report').textContent,
+  'Registration: '+p.staff[0]+' of '+s.caps[0]+' desks. Collection: '+p.staff[1]+' of '+s.caps[1]+' desks.',
+  'Wait under 15 minutes: '+pct(p.mean)+' (target 90%). Average wait: '+min(p.meanWait)+'.',
+  'Finishing over 15 minutes late: '+pct(p.lateOver15)+' (limit '+config.risk+'%).',
+  $('verdict').textContent,$('reason').textContent,$('bottleneck').textContent,
+  ...(pinned?['Pinned comparison', $('reference').textContent,$('versus').innerText]:[]),
+  'Cover options ranked by share under 15 minutes',
+  ...coverOptions().map((x,i)=>(i+1)+' absent: '+(x?x.staff[0]+' registration, '+x.staff[1]+' collection. Under 15 minutes: '+pct(x.mean)+'. Late >15 minutes: '+pct(x.lateOver15)+'.':'Cannot cover both stations. Review with the coordinator.')),
+  'Earlier intake assumes everyone can still attend. Check access before changing hours.'
+ ].join('\n')
+}
+const briefButton=document.createElement('button')
+briefButton.textContent='Download shift brief'
+briefButton.onclick=()=>{
+ const a=document.createElement('a')
+ a.href=URL.createObjectURL(new Blob([briefing()],{type:'text/plain;charset=utf-8'}))
+ a.download='shift-brief.txt'
+ a.click()
+ setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+}
+$('actions').prepend(briefButton)
+
