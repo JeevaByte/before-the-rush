@@ -7,6 +7,7 @@ frontend:
         - node --test test.mjs app.test.mjs
         - node benchmark.mjs
         - test -s dist/index.html
+        - test -s dist/lab.html
   artifacts:
     baseDirectory: dist
     files:

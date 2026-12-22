@@ -4,7 +4,7 @@
 
 A browser-based comparison of volunteer staffing and admission cutoffs for a pre-packed food bank. No account, APIs or package installation required.
 
-Run `node build.mjs` with Node 22 or newer and open `dist/index.html` directly in a modern browser. The file includes the simulation worker and artwork. For static deployment publish dist. No package installation required.
+Run `node build.mjs` with Node 22 or newer and open `dist/index.html` directly in a modern browser. Use the sample shift or import a rota with anonymous IDs, adjust availability and training, then print a briefing. Shifts are stored in this browser. Open the simulation lab to explore the selected split and detailed assumptions. For static deployment publish the entire `dist` directory, including `lab.html`. No package installation required.
 
 With Node 22 or newer, run `node --test test.mjs app.test.mjs`, `node benchmark.mjs` and `node audit.mjs`. The audit creates audit.json locally.
 

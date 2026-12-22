@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import vm from 'node:vm'
-const html=readFileSync('dist/index.html','utf8')
+const html=readFileSync('dist/lab.html','utf8')
 const body=html.split('type="text/plain">')[1].split('</script>')[0]
 const d={reg:2,col:3,minutes:180,early:15,families:120,r0:1,r1:2,r2:4,c0:2,c1:4,c2:7}
 function simulate(data){
@@ -112,4 +112,11 @@ test('flag uncertainty, increased waits and late risk even when under-15 share i
  assert.match(result.summary,/unconfirmed/)
  assert.match(result.summary,/6.00 percentage points higher/)
  assert.match(result.summary,/exceeds/)
+})
+
+test('coordinator and lab share the same worker and link both ways',()=>{
+ const planner=readFileSync('dist/index.html','utf8')
+ assert.equal(planner.split('type="text/plain">')[1].split('</script>')[0],body)
+ new vm.Script(planner.split('<script>')[1].split('</script>')[0])
+ assert.ok(planner.includes('href="lab.html"') && html.includes('href="index.html"'))
 })
