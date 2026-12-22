@@ -45,15 +45,55 @@ Choose Quiet morning, Opening rush or After work. These are synthetic examples t
 
 ## Architecture
 
+![AWS Amplify serves two pages with browser-side simulation and storage](docs/architecture.svg)
+
+<details>
+<summary>View the editable Mermaid diagram</summary>
+
 ```mermaid
 flowchart TD
-  A[GitHub main] --> B[Build and test]
-  B --> C[Single HTML artifact]
-  C -->|When AWS role is configured| D[Amplify Hosting]
-  D --> E[Browser planner]
-  E -->|Shift settings| F[Simulation worker]
-  F -->|Estimates| E
-  E <-->|Saved shifts| G[Browser local storage]
+ A["GitHub source"]:::blue --> B["Build and test both pages"]:::blue
+ B -->|Deploy static files| C["AWS Amplify Hosting"]:::pink
+ subgraph Browser["Coordinator’s browser"]
+ D["Shift planner and simulation lab"]:::green
+ D -->|Scenario settings| E["Web Worker"]:::purple
+ E -->|Queue estimates| D
+ D <-->|Saved shifts| F[("Local storage")]:::amber
+ end
+ C -->|HTML, CSS and JavaScript| D
+classDef blue fill:#EAF2FF,stroke:#2C579B,color:#153969
+classDef pink fill:#FDE8F2,stroke:#A52867,color:#761747
+classDef green fill:#DEF6EF,stroke:#087465,color:#074E43
+classDef purple fill:#EFE9FF,stroke:#6247A1,color:#442A82
+classDef amber fill:#FFF0DB,stroke:#AF530C,color:#743901
 ```
+
+</details>
+
+## Coordinator workflow
+
+![Example shift for 120 families with six volunteers](docs/shift-flow.svg)
+
+<details>
+<summary>View the editable Mermaid diagram</summary>
+
+```mermaid
+flowchart TD
+ A["Set demand and opening hours"]:::blue --> B["Check availability and skills"]:::pink
+ B --> C["Simulate 4,000 sessions per split"]:::purple
+ C --> D["Keep feasible splits for the largest trained team"]:::green
+ D --> E["Compare waiting and late finishes"]:::amber
+ E -->|Revise the rota| B
+ E -->|Choose a split| F["Print the shift briefing"]:::green
+classDef blue fill:#EAF2FF,stroke:#2C579B,color:#153969
+classDef pink fill:#FDE8F2,stroke:#A52867,color:#761747
+classDef green fill:#DEF6EF,stroke:#087465,color:#074E43
+classDef purple fill:#EFE9FF,stroke:#6247A1,color:#442A82
+classDef amber fill:#FFF0DB,stroke:#AF530C,color:#743901
+```
+
+</details>
+
+Architecture icons from [AWS Labs](https://github.com/awslabs/aws-icons-for-plantuml). The deployment arrow shows the release path. Automatic deployment depends on the configured AWS role.
 
 See [publishing setup](docs/amplify.md) for the deployment switch.
