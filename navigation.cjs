@@ -1,12 +1,37 @@
 const {chromium}=require('playwright');
 (async()=>{
-const b=await chromium.launch()
+const assert=require('node:assert/strict')
+const root=process.env.PUBLIC_URL || require('node:url').pathToFileURL(process.cwd()+'/dist/').href
+for(const width of [375,1280]){
+const b=await chromium.launch(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH,args:['--no-zygote','--single-process']}:{} )
 try{
-await Promise.all([375,1280].map(async width=>{
-const p=await b.newPage({viewport:{width,height:800}})
-p.on('pageerror',e=>console.error(e.message))
-p.setDefaultTimeout(20000)
-await p.goto('file://'+process.cwd()+'/dist/index.html')
+const context=await b.newContext()
+const errors=[]
+async function page(path){
+ const p=await context.newPage();await p.setViewportSize({width,height:812});await p.emulateMedia({reducedMotion:width===375?'reduce':'no-preference'})
+ p.on('pageerror',e=>errors.push(e.message))
+ p.setDefaultTimeout(20000)
+ const response=await p.goto(new URL(path,root).href)
+ if(root.startsWith('https:'))assert.equal(response.status(),200)
+ return p
+}
+const home=await page(process.env.PUBLIC_URL?'./':'index.html')
+await home.waitForSelector('#preview')
+assert(await home.isHidden('#results'))
+await home.click('.primary')
+await home.waitForSelector('#options button')
+const sheet=()=>home.innerText('#sheet')
+assert.match(await sheet(),/Registration — V01, V03\nCollection — V02, V05, V06, V04/)
+assert.match(await sheet(),/18.0 volunteer-hours/)
+await home.getByLabel('Available volunteer 1',{exact:true}).uncheck()
+assert.match(await sheet(),/Absent — V01/)
+assert.doesNotMatch((await sheet()).split('Absent')[0],/V01/)
+assert.match(await home.innerText('#status'),/No available trained split/)
+assert(await home.isEnabled('#print'))
+assert(await home.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+await home.close()
+console.log(width,'coordinator passed')
+const p=await page('lab.html')
 await p.waitForSelector('#results')
 for(const id of ['settings','results','playback','staff','baseline','library','method']){
 if(width<961)await p.click('#sections')
@@ -18,10 +43,43 @@ await p.selectOption('#examples',{index})
 await p.waitForSelector('#results')
 if(!(await p.innerText('#status')).includes([0,45,100,90,100][index]+' families'))throw Error('Sample '+index)
 }
-await p.locator('#decision button').click()
+await p.getByRole('button',{name:'Pin this shift & try suggested split'}).click()
 await p.waitForSelector('#results')
 const comparison=await p.innerText('#versus')
 if(!comparison.includes('3 + 2')||!comparison.includes('2 + 3')||!comparison.includes('-18.90 min'))throw Error('Pinned comparison failed at '+width)
-}))
+await p.click('#unpin')
+await p.selectOption('#mission','even')
+await p.click('#retry')
+await p.waitForSelector('#scene')
+assert.match(await p.innerText('#nowPlan'),/3 registration/)
+await p.dragAndDrop('#regZone span','#colZone')
+await p.waitForSelector('#past')
+assert.match(await p.innerText('#goal'),/Both goals achieved/)
+assert.match(await p.innerText('#nowPlan'),/2 registration . 4 collection/)
+assert.equal(await p.evaluate(()=>matchMedia('(prefers-reduced-motion: reduce)').matches),width===375)
+// Inside a single service interval only the walking pose can change.
+const stationary=await p.evaluate(()=>{
+ const canvas=document.createElement('canvas')
+ canvas.width=1440;canvas.height=688
+ function sample(t){
+  hall(canvas,[[0,0,2,0,2,4,0]],[1,1],t)
+  return canvas.toDataURL()
+ }
+ return sample(.05)===sample(.35)
+})
+assert.equal(stationary,width===375)
+await p.click('#restart')
+for(const id of ['#counts','#pastCounts'])assert.match(await p.innerText(id),/^0 arrived/)
+await p.click('#play')
+await p.waitForFunction(()=>Number(document.querySelector('#seek').value)>1)
+await p.click('#play')
+await p.click('#toReg')
+await p.waitForSelector('#scene')
+assert.match(await p.innerText('#nowPlan'),/3 registration/)
+assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+assert.deepEqual(errors,[])
+await p.close()
+console.log(width,'lab passed')
 }finally{await b.close()}
+}
 })()

@@ -51,7 +51,7 @@ function roster(){
   const [id,skill,label,remove]=row.children
   const box=label.firstElementChild
   id.value=v.id;skill.value=v.skill;box.checked=v.available
-  for(const [el,text] of [[id,'Volunteer ID'],[skill,'Training'],[remove,'Remove volunteer']])el.setAttribute('aria-label',text+' '+(i+1))
+  for(const [el,text] of [[id,'Volunteer ID'],[skill,'Training'],[box,'Available volunteer'],[remove,'Remove volunteer']])el.setAttribute('aria-label',text+' '+(i+1))
   id.oninput=()=>{v.id=id.value.trim();refresh()}
   skill.onchange=()=>{v.skill=skill.value;refresh()}
   box.onchange=()=>{v.available=box.checked;refresh()}
