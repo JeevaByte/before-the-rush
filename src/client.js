@@ -82,10 +82,15 @@ function render(){
  $('stations').innerHTML=names.map((name,i)=>'<div><b>'+name+'</b><p>'+min(p.stationWait[i])+' waiting</p>'+pct(p.utilisation[i])+' busy<meter aria-label="'+name+' busy" min="0" max="1" value="'+p.utilisation[i]+'"></meter></div>').join('')
  const slow=Number(p.stationWait[1]>p.stationWait[0])
  $('bottleneck').textContent=(Math.abs(p.stationWait[0]-p.stationWait[1])<.05?'The two waits are similar.':names[slow]+' has the longer queue wait.')+' '+(best.mean>p.mean+.00005?'Reassigning the team could raise the share under 15 minutes by '+((best.mean-p.mean)*100).toFixed(2)+' percentage points.':'No other split with this team size materially improves the share under 15 minutes.')
- const row=(name,x)=>[name,x.staff.join(' + '),pct(x.mean),pct(x.low)+' – '+pct(x.high),pct(x.lateOver15)]
+ const row=(name,x)=>[name,x.staff.join(' + '),pct(x.mean),min(x.meanWait),pct(x.low)+' – '+pct(x.high),pct(x.lateOver15)]
  const closing=current().closing
  $('closing').textContent=closing.staff?'At minimum staffing, the lowest observed late risk among passing splits is '+pct(closing.observedRisk)+' with '+closing.staff.join(' + ')+'. Against your '+config.risk+'% limit, '+closing.decision+'.':'Late risk check unavailable until a minimum team is established.'
- $('plans').innerHTML=table(['Plan','Split','Under 15','95% bounds','Late >15'],[row('Current',p),row('Best same team',best),r.minimum?row('Minimum',r.bestTestedPassing):['Minimum','—',r.decision,'—','—']])
+ $('plans').innerHTML=table(['Plan','Split','Under 15','Avg wait','95% bounds','Late >15'],[row('Current',p),row('Best same team',best),r.minimum?row('Minimum',r.bestTestedPassing):['Minimum','—',r.decision,'—','—','—']])
+ const evidence=staffingImpact(current(),config.risk)
+ const note=document.createElement('p')
+ const hours=evidence.familyHoursSavedPerShift
+ note.textContent=evidence.summary+(Math.abs(hours)<.05?'':' Across '+s.families+' families, that is '+Math.abs(hours).toFixed(1)+(hours>0?' fewer':' more')+' total hours waiting per shift.')
+ $('plans').append(note)
  $('apply').disabled=best.staff[0]===p.staff[0]
  $('apply').textContent=$('apply').disabled?'Best split already selected':'Apply '+best.staff.join(' + ')+' volunteers'
  const [a,b]=plans.map(v=>v.p)
@@ -245,7 +250,7 @@ $('share').onclick=async()=>{
 }
 $('download').onclick=()=>{
  const a=document.createElement('a')
- a.href=URL.createObjectURL(new Blob([JSON.stringify({source:'Simulation',config,plans,selectedCutoff:current().scenario.cutoff,briefing:briefing(),pinned:pinned?{scenario:pinned.scenario,p:pinned.p}:null},null,2)],{type:'application/json'}))
+ a.href=URL.createObjectURL(new Blob([JSON.stringify({source:'Simulation',config,plans,staffingImpact:staffingImpact(current(),config.risk),selectedCutoff:current().scenario.cutoff,briefing:briefing(),pinned:pinned?{scenario:pinned.scenario,p:pinned.p}:null},null,2)],{type:'application/json'}))
  a.download='before-the-rush.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
 }
 $('print').onclick=()=>window.print()
@@ -362,6 +367,7 @@ function briefing(){
   'Registration: '+p.staff[0]+' of '+s.caps[0]+' desks. Collection: '+p.staff[1]+' of '+s.caps[1]+' desks.',
   'Wait under 15 minutes: '+pct(p.mean)+' (target 90%). Average wait: '+min(p.meanWait)+'.',
   'Finishing over 15 minutes late: '+pct(p.lateOver15)+' (limit '+config.risk+'%).',
+  staffingImpact(current(),config.risk).summary,
   $('verdict').textContent,$('reason').textContent,$('bottleneck').textContent,
   ...(pinned?['Pinned comparison', $('reference').textContent,$('versus').innerText]:[]),
   'Cover options ranked by share under 15 minutes',

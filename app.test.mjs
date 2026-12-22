@@ -89,3 +89,27 @@ test('assistant only accepts known demand patterns',()=>{
  assert.deepEqual(extract(draft('double')),{pattern:'double'})
  assert.throws(()=>extract(draft('other')))
 })
+
+import {staffingImpact} from './src/advice.mjs'
+test('same-team evidence matches the simulation for both cutoffs',()=>{
+ for(const plan of compare({...d,reg:3,col:2})){
+  const result=staffingImpact(plan,10)
+  assert.equal(plan.best.total,plan.p.total)
+  assert.ok(result.minutesSavedPerFamily>0)
+  assert.equal(result.familyHoursSavedPerShift,result.minutesSavedPerFamily*120/60)
+  assert.equal(result.under15ChangePoints,(plan.best.mean-plan.p.mean)*100)
+  assert.match(result.summary,/4,000 matched simulated shifts/)
+  const unchanged=staffingImpact({...plan,p:plan.best},10)
+  assert.equal(unchanged.familyHoursSavedPerShift,0)
+  assert.match(unchanged.summary,/already ranks first/)
+ }
+})
+test('flag uncertainty, increased waits and late risk even when under-15 share improves',()=>{
+ const p={staff:[1,2],total:3,mean:.80,high:.85,meanWait:9,lateOver15:.08}
+ const best={staff:[2,1],mean:.84,low:.80,meanWait:10,lateOver15:.14}
+ const result=staffingImpact({scenario:{families:60,seed:1},report:{days:4000},p,best},10)
+ assert.equal(result.familyHoursSavedPerShift,-1)
+ assert.match(result.summary,/unconfirmed/)
+ assert.match(result.summary,/6.00 percentage points higher/)
+ assert.match(result.summary,/exceeds/)
+})
