@@ -120,3 +120,18 @@ test('coordinator and lab share the same worker and link both ways',()=>{
  new vm.Script(planner.split('<script>')[1].split('</script>')[0])
  assert.ok(planner.includes('href="lab.html"') && html.includes('href="index.html"'))
 })
+
+import {dualPlan,planText} from './src/advice.mjs'
+test('both targets require a sixth volunteer for the sample shift',()=>{
+ const rows=compare(d)[0].report.results
+ const current=rows.find(x=>x.staff.join()==='2,3')
+ assert.deepEqual(dualPlan(rows,.1).plan.staff,[2,4])
+ assert.equal(dualPlan(rows.filter(x=>x.total<=5),.1).plan,undefined)
+ assert.match(planText(rows,.1,180,current),/18.0 volunteer-hours.*Add 1 volunteer/)
+})
+test('late cap is inclusive and uncertain smaller teams stay visible',()=>{
+ const a={total:4,status:'uncertain',lateOver15:.09}
+ const b={total:5,status:'meets',lateOver15:.1}
+ assert.deepEqual(dualPlan([a,b],.1),{plan:b,uncertain:true})
+ assert.equal(dualPlan([a,b],.08).plan,undefined)
+})

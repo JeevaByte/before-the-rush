@@ -7,4 +7,4 @@ writeFileSync('dist/lab.html',load('src/page.html').replace('</style>',()=>load(
 
 writeFileSync('dist/index.html',load('src/coordinator.html')
  .replace('<link rel="stylesheet" href="style.css">',()=>'<style>'+load('src/coordinator.css')+'</style>')
- .replace('<script src="app.js"></script>',()=>'<script id="engine" type="text/plain">'+worker+'</script><script>'+load('src/coordinator.js')+'</script>'))
+ .replace('<script src="app.js"></script>',()=>'<script id="engine" type="text/plain">'+worker+'</script><script>'+load('src/advice.mjs').replace(/^export /gm,'')+'\n'+load('src/coordinator.js')+'</script>'))

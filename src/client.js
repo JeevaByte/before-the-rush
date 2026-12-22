@@ -69,10 +69,10 @@ function render(){
   ['Over 15 min late',pct(p.lateOver15),(late?'Within ':'Above ')+config.risk+'% limit',late]]
  $('kpis').innerHTML=metrics.map(([title,value,note,ok])=>'<div class="'+(ok===null?'':ok?'good':'warn')+'"><b>'+title+'</b><strong>'+value+'</strong><span>'+note+'</span></div>').join('')
  $('verdict').textContent=hit?(late?'Both planning targets met':'Waiting target met, late finishes above limit'):p.status==='misses'?'Waiting target missed':'Waiting target uncertain'
- const alternative=best.mean>p.mean+.00005
- $('reason').textContent=alternative?'Try '+best.staff[0]+' at registration and '+best.staff[1]+' at collection with the same team. Estimated share under 15 minutes rises to '+pct(best.mean)+'.':!hit&&r.minimum?'Test a team of '+r.minimum+' volunteers for the waiting target.':!late?'Compare an earlier intake cutoff and check its effect on waiting.':'This split gives the highest estimated share under 15 minutes for this team size.'
+ const alternative=dualPlan(r.results,config.risk/100).plan
+ $('reason').textContent=planText(r.results,config.risk/100,config.minutes,p)
  showBaseline()
- quick.hidden=!alternative
+ quick.hidden=!alternative||alternative===p
  impact.hidden=!pinned
  if(pinned){
   const saved=pinned.p.meanWait-p.meanWait
@@ -84,8 +84,9 @@ function render(){
  $('bottleneck').textContent=(Math.abs(p.stationWait[0]-p.stationWait[1])<.05?'The two waits are similar.':names[slow]+' has the longer queue wait.')+' '+(best.mean>p.mean+.00005?'Reassigning the team could raise the share under 15 minutes by '+((best.mean-p.mean)*100).toFixed(2)+' percentage points.':'No other split with this team size materially improves the share under 15 minutes.')
  const row=(name,x)=>[name,x.staff.join(' + '),pct(x.mean),min(x.meanWait),pct(x.low)+' – '+pct(x.high),pct(x.lateOver15)]
  const closing=current().closing
- $('closing').textContent=closing.staff?'At minimum staffing, the lowest observed late risk among passing splits is '+pct(closing.observedRisk)+' with '+closing.staff.join(' + ')+'. Against your '+config.risk+'% limit, '+closing.decision+'.':'Late risk check unavailable until a minimum team is established.'
- $('plans').innerHTML=table(['Plan','Split','Under 15','Avg wait','95% bounds','Late >15'],[row('Current',p),row('Best same team',best),r.minimum?row('Minimum',r.bestTestedPassing):['Minimum','—',r.decision,'—','—','—']])
+ $('closing').textContent=closing.staff?'At the waiting-only minimum, the lowest observed late risk among passing splits is '+pct(closing.observedRisk)+' with '+closing.staff.join(' + ')+'. Against your '+config.risk+'% limit, '+closing.decision+'.':'Late risk check unavailable until a minimum team is established.'
+ const dual=dualPlan(r.results,config.risk/100).plan
+ $('plans').innerHTML=table(['Plan','Split','Under 15','Avg wait','95% bounds','Late >15'],[row('Current',p),...(dual?[row('Both targets',dual)]:[]),row('Best same team',best),r.minimum?row('Wait target only',r.bestTestedPassing):['Wait target only','—',r.decision,'—','—','—']])
  const evidence=staffingImpact(current(),config.risk)
  const note=document.createElement('p')
  const hours=evidence.familyHoursSavedPerShift
@@ -340,7 +341,8 @@ quick.textContent='Pin this shift & try suggested split'
 quick.onclick=()=>{
  if(pinned&&pinned!==current()&&!confirm('Replace your pinned comparison with this shift?'))return
  pinned=current()
- $('apply').click()
+ const {staff:[reg,col]}=dualPlan(current().report.results,config.risk/100).plan
+ change({reg,col})
 }
 const impact=document.createElement('p')
 impact.setAttribute('role','status')
@@ -385,4 +387,3 @@ briefButton.onclick=()=>{
  setTimeout(()=>URL.revokeObjectURL(a.href),1000)
 }
 $('actions').prepend(briefButton)
-

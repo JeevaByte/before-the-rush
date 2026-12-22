@@ -127,19 +127,25 @@ function refresh(){
  const all=report.filter(p=>assign(team,p.staff))
  const size=Math.max(...all.map(p=>p.total))
  const choices=all.filter(p=>p.total===size).sort((a,b)=>b.mean-a.mean||a.lateOver15-b.lateOver15)
- status('Using '+size+' trained volunteers. Ranked by the share waiting under 15 minutes. Select a split to brief your team.')
+ const {plan}=dualPlan(all,.1)
+ if(plan&&!choices.includes(plan))choices.unshift(plan)
+ if(plan)choices.sort((a,b)=>Number(b===plan)-Number(a===plan))
+ const outside=dualPlan(report,.1).plan
+ status(plan?'Recommended split meets both targets with the fewest passing volunteers on this rota.':
+  outside?'No available trained split passes both checks. Check cover for '+outside.staff[0]+' registration and '+outside.staff[1]+' collection volunteers.':
+  'No tested split passes both checks. Review demand or shift length.')
  for(const [i,p] of choices.entries()){
   const button=document.createElement('button')
-  button.textContent=(i?'':'Best wait result · ')+p.staff[0]+' registration / '+p.staff[1]+' collection · '+pct(p.mean)+' under 15 min · '+pct(p.lateOver15)+' over 15 min late'
+  button.textContent=(p===plan?'Recommended · ':'')+p.staff[0]+' registration / '+p.staff[1]+' collection · '+pct(p.mean)+' under 15 min · '+pct(p.lateOver15)+' over 15 min late'
   button.onclick=()=>{
    for(const b of $('options').children)b.setAttribute('aria-pressed',String(b===button))
-   brief(p,assign(team,p.staff))
+   brief(p,assign(team,p.staff),all)
   }
   $('options').append(button)
  }
  $('options').firstChild.click()
 }
-function brief(p,allocation){
+function brief(p,allocation,all){
  const names=group=>group.map(v=>v.id).join(', ')||'None'
  const [h,m]=shift.start.split(':').map(Number)
  const end=h*60+m+Number(shift.minutes)
@@ -150,7 +156,8 @@ function brief(p,allocation){
  'Registration — '+names(allocation.reg),'Collection — '+names(allocation.col),'Reserve — '+names(allocation.reserve),
  'Absent — '+names(shift.team.filter(v=>!v.available)),'',
  'Simulation · '+pct(p.mean)+' wait under 15 minutes. Average wait '+p.meanWait.toFixed(1)+' minutes. '+pct(p.lateOver15)+' of shifts finish over 15 minutes late.',
- p.mean<.9?'Below the 90% waiting target. Review capacity before opening.':'Average waiting target met.',
+ planText(all,.1,+shift.minutes,p),
+ p.status==='uncertain'?'Waiting target uncertain.':p.status==='misses'?'Below the 90% waiting target. Review capacity before opening.':'Average waiting target met.',
  p.lateOver15>.1?'Late finishes exceed 10%. Arrange closing cover.':'Late finishes within the 10% limit.',
  'Assumes empty queues at opening and full-shift cover. Confirm the rota and check for early arrivals before opening.'
  ].join('\n')

@@ -33,3 +33,24 @@ export function staffingImpact({scenario,report,p,best},risk){
  return {minutesSavedPerFamily:minutesSaved,familyHoursSavedPerShift:minutesSaved*scenario.families/60,
   under15ChangePoints:gain*100,lateChangePoints:lateChange*100,exceedsLimit,separated,summary}
 }
+
+export function dualPlan(rows,limit){
+ const eligible=rows.filter(x=>x.lateOver15<=limit)
+ const plan=eligible.filter(x=>x.status==='meets')
+  .sort((a,b)=>a.total-b.total||a.lateOver15-b.lateOver15||b.mean-a.mean)[0]
+ const uncertain=eligible.some(x=>x.status==='uncertain'&&(!plan||x.total<plan.total))
+ return {plan,uncertain}
+}
+
+export function planText(rows,limit,minutes,current){
+ const {plan,uncertain}=dualPlan(rows,limit)
+ if(!plan)return (uncertain?'Waiting evidence is inconclusive. ':'')+
+  'No tested split here clears both targets. Check desk limits, staffing and arrival peaks.'
+ const [r,c]=plan.staff
+ const extra=plan.total-current.total
+ const action=extra>0?'Add '+extra+' volunteer'+(extra===1?'':'s')+'. ':extra<0?'Keep '+(-extra)+' in reserve. ':r===current.staff[0]?'Keep this split. ':'Reassign within this team. '
+ return (uncertain?'A smaller team remains uncertain. ':'')+
+  'Smallest tested team passing both checks: '+plan.total+' ('+(plan.total*minutes/60).toFixed(1)+' volunteer-hours). '+
+  action+r+' at registration, '+c+' at collection. '+
+  (plan.mean*100).toFixed(2)+'% under 15 minutes, '+(plan.lateOver15*100).toFixed(2)+'% of simulated shifts over 15 minutes late.'
+}
