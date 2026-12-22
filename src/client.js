@@ -49,7 +49,7 @@ function simulate(destination=null){
   w.postMessage(config)
  }finally{URL.revokeObjectURL(url)}
 }
-function change(o){prior=read();$('undo').disabled=false;load(o);simulate()}
+function change(o,target){prior=read();$('undo').disabled=false;load(o);simulate(target)}
 $('undo').onclick=()=>{load(prior);$('undo').disabled=true;simulate()}
 form.oninput=clear
 form.onreset=()=>setTimeout(()=>{$('undo').disabled=true;$('mode').selectedIndex=0;simulate()},0)
@@ -116,50 +116,81 @@ function render(){
   $('chart').append(el)
  }
  $('peak').textContent='Highest sample · '+high.n+' waiting at minute '+Math.round(high.time)+'. Select a bar to replay that moment.'
- draw(high.time)
+ crewView();draw(high.time)
 }
 $('mode').onchange=render
 $('apply').onclick=()=>{const [reg,col]=current().best.staff;change({reg,col})}
-const ctx=$('scene').getContext('2d')
+
 function draw(time){
- t=Math.min(time,finish);$('seek').value=t
+ const end=pinned?Math.max(finish,pinned.scenario.minutes,...pinned.trace.map(x=>x[5])):finish
+ $('seek').max=end
+ t=Math.min(time,end);$('seek').value=t
  const idx=Math.min(23,Math.floor(t*24/finish))
  const active=$('chart').children[idx]
  if(active&&!active.classList.contains('active')){
   $('chart').querySelector('.active')?.classList.remove('active')
   active.classList.add('active')
  }
- const {trace,p}=current()
- ctx.setTransform(2,0,0,2,0,0);ctx.clearRect(0,0,720,216)
- const waiting=[0,0],done=trace.filter(x=>x[5]<=t).length
- function dot(x,y,color){ctx.beginPath();ctx.arc(x,y,5,0,Math.PI*2);ctx.fillStyle=color;ctx.fill()}
- function text(s,x,y){ctx.fillStyle='#153641';ctx.font='600 14px system-ui';ctx.fillText(s,x,y)}
- for(let i=0;i<2;i++){
-  const x=20+i*310
-  text(i?'02   Collection':'01   Registration',x,27)
-  for(let k=0;k<p.staff[i];k++){
-   ctx.fillStyle='#d3e3df';ctx.fillRect(x+203,43+28*k,56,23);text(k+1,x+210,60+28*k)
-  }
-  for(const j of trace){
-   const [from,begin,until,slot]=i?[j[2],j[4],j[5],j[6]]:j
-   if(t<from||t>=until)continue
-   if(t<begin){
-    const n=waiting[i]++
-    if(n<96)dot(x+175-(n%12)*15,53+Math.floor(n/12)*16,'#da7925')
-   }else dot(x+241,55+28*slot,'#008373')
-  }
-  text(waiting[i]+' waiting'+(waiting[i]>96?' (96 shown)':''),x,201)
-  text('→',x+273,112)
+ const {trace,p,scenario}=current()
+ $('counts').textContent=hall($('scene'),trace,p.staff,t)
+ $('clock').textContent='Minute '+Math.floor(t)+' · '+(t>scenario.minutes?Math.ceil(t-scenario.minutes)+' min past close':'Close at '+scenario.minutes+' min')
+ $('seek').setAttribute('aria-valuetext',$('clock').textContent)
+ $('twin').hidden=!pinned
+ if(pinned){
+  $('thenPlan').textContent='Pinned · '+pinned.p.staff.join(' + ')+' · '+pinned.scenario.families+' families · '+pinned.scenario.pattern+' arrivals'
+  $('pastCounts').textContent=hall($('past'),pinned.trace,pinned.p.staff,t)
  }
- text('Served',644,91);text(done,658,117)
- $('clock').textContent='Min '+Math.floor(t)+' / '+Math.ceil(finish)
- $('counts').textContent=waiting[0]+' in registration queue · '+waiting[1]+' in collection queue · '+done+' served. Orange waits, green receives service. 1× plays one minute per second.'
 }
+function moveHelper(delta){
+ if(!plans||$(delta>0?'toReg':'toCol').disabled)return
+ pinned=current()
+ change({reg:config.reg+delta,col:config.col-delta},replayLink())
+}
+function crewView(){
+ const {reg,col,rcap,ccap}=config
+ $('toReg').disabled=col<=1||reg>=rcap
+ $('toCol').disabled=reg<=1||col>=ccap
+ $('nowPlan').textContent='Current · '+reg+' registration + '+col+' collection'
+ for(const [zone,count,name,delta] of [[$('regZone'),reg,'Registration',1],[$('colZone'),col,'Collection',-1]]){
+  zone.textContent=name+' · '+count+' '
+  const token=document.createElement('span')
+  token.textContent='✥ Volunteer'
+  token.draggable=true
+  token.ondragstart=e=>e.dataTransfer.setData('application/x-shift',name)
+  zone.append(token)
+  zone.ondragover=e=>e.preventDefault()
+  zone.ondrop=e=>{
+   e.preventDefault()
+   if(e.dataTransfer.getData('application/x-shift')===(delta===1?'Collection':'Registration'))moveHelper(delta)
+  }
+ }
+ const {p,scenario}=current()
+ const pattern=$('mission').value
+ const active=pattern&&pattern===scenario.pattern&&scenario.minutes===180&&scenario.families===(pattern==='late'?156:120)&&p.total===6&&rcap===3&&ccap===5&&JSON.stringify(scenario.times)==='[[1,2,4],[2,4,7]]'&&scenario.cutoff===180&&config.risk===10
+ const candidates=current().report.results.filter(x=>x.total===6)
+ const possible=dualPlan(candidates,.1).plan
+ const challenge=possible?'Meet both targets with six volunteers. ':('No six-person split clears both targets. '+(p===current().best?'✓ Best waiting result found. Check late finishes. ':'Find the split with the highest share waiting under 15 minutes. '))
+ const wait=p.status==='meets',late=p.lateOver15<=config.risk/100
+ $('goal').textContent=(active?challenge:'Shift goals · ')+
+  (wait&&late?'✓ Both goals achieved':Number(wait)+Number(late)+' of 2 achieved')+
+  ' · '+pct(p.mean)+' under 15 min (target ≥90% with confidence check) · '+pct(p.lateOver15)+' over 15 min late (limit '+config.risk+'%).'
+}
+$('toReg').onclick=()=>moveHelper(1)
+$('toCol').onclick=()=>moveHelper(-1)
+$('retry').onclick=()=>{
+ const pattern=$('mission').value
+ if(!pattern)return
+ pinned=null
+ $('mode').selectedIndex=0
+ change({reg:3,col:3,rcap:3,ccap:5,minutes:180,early:15,risk:10,families:pattern==='late'?156:120,pattern,r0:1,r1:2,r2:4,c0:2,c1:4,c2:7},replayLink())
+}
+$('mission').onchange=()=>{$('retry').disabled=!$('mission').value;crewView()}
+$('retry').disabled=true
 $('play').onclick=()=>{
  if(animation)return stop()
- if(t>=finish)t=0
+ if(t>=Number($('seek').max))t=0
  let last=performance.now()
- function frame(now){draw(t+(now-last)*parseInt($('speed').value)/1000);last=now;if(t>=finish)stop();else animation=requestAnimationFrame(frame)}
+ function frame(now){draw(t+(now-last)*parseInt($('speed').value)/1000);last=now;if(t>=Number($('seek').max))stop();else animation=requestAnimationFrame(frame)}
  $('play').textContent='Pause';animation=requestAnimationFrame(frame)
 }
 $('restart').onclick=()=>{stop();draw(0)}
@@ -255,10 +286,11 @@ $('download').onclick=()=>{
  a.download='before-the-rush.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
 }
 $('print').onclick=()=>window.print()
+function replayLink(){return document.querySelector('#navigation a[href="#playback"]')}
 function openLink(){
  const params=new URLSearchParams(location.hash.slice(1))
  if(params.has('families')&&location.hash.length<2048)load(Object.fromEntries(params))
- simulate()
+ simulate(params.get('view')==='replay'?replayLink():null)
 }
 
 window.onhashchange=()=>{if(location.hash.includes('families='))openLink()}
@@ -288,8 +320,8 @@ function showBaseline(){
  note.textContent='pp = percentage points. Differences are simulated estimates.'
  panel.append(note)
 }
-$('pin').onclick=()=>{pinned=current();showBaseline()}
-$('unpin').onclick=()=>{pinned=null;showBaseline()}
+$('pin').onclick=()=>{pinned=current();showBaseline();draw(t)}
+$('unpin').onclick=()=>{pinned=null;showBaseline();draw(t)}
 
 let pendingLink
 list();openLink()

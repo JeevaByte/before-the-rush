@@ -32,7 +32,7 @@ function route(){
  else scrollTo(0,0)
 }
 window.onhashchange=route
-$('queue').innerHTML='<b></b>'.repeat(120)
+hall($('preview'),Array.from({length:14},(_,i)=>i<4?[0,1,2,0,3,6,i]:i<6?[0,2,7,i-4,8,10,0]:[0,6,8,0,9,12,0]),[2,4],4)
 for(const btn of document.querySelectorAll('[data-new]'))btn.onclick=()=>{
  index=shifts.push(create())-1
  openShift();location.hash='plan';scrollTo(0,0);$('title').select()

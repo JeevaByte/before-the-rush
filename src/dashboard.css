@@ -44,3 +44,16 @@ section h2{font-size:21px}#playback footer{margin-bottom:6px}footer h2{margin:0}
   #navigation a{padding:13px 8px}
  }
 }
+
+#studio{background:#eff6f2;padding:14px;border-radius:14px}
+#zones{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+#zones div{background:white;border:1px dashed #447766;padding:10px;border-radius:10px}
+#zones span{display:block;color:#135843;font-weight:bold;cursor:grab;padding:6px 0}
+#playback canvas{width:100%;height:auto;display:block}
+#playback .row{flex-wrap:wrap}
+#playback :focus-visible{outline:3px solid #2266b3;outline-offset:2px}
+#playback button:disabled{opacity:.55;cursor:default}
+#playback select{max-width:100%}
+#goal,#counts,#pastCounts{font-size:15px;line-height:1.55;color:#163e38}
+#twin{border-top:2px solid #cadad7;padding:14px 0}
+@media(max-width:600px){#zones{grid-template-columns:1fr}#playback .row>*{min-width:0;max-width:100%}#playback #scene{min-width:0}}
