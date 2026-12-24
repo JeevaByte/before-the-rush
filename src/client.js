@@ -340,11 +340,16 @@ function jump(link){
  const target=$(link.hash.slice(1))
  if(target===form||target===$('library'))expand(true)
  if(target.tagName==='DETAILS')target.open=true
- for(const a of navigation.querySelectorAll('a'))a.removeAttribute('aria-current')
- link.setAttribute('aria-current','location')
+ for(const a of document.querySelectorAll('#navigation a,#lab-path a')){if(a.hash===link.hash)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current')}
  target.tabIndex=-1
  target.focus({preventScroll:true})
  target.scrollIntoView({block:'start'})
+}
+$('lab-path').onclick=e=>{
+ const link=e.target.closest('a')
+ if(!link||e.ctrlKey||e.metaKey||e.shiftKey)return
+ const section=[...navigation.querySelectorAll('a')].find(a=>a.hash===link.hash)
+ if(section){e.preventDefault();section.click()}
 }
 navigation.onclick=e=>{
  const link=e.target.closest('a')

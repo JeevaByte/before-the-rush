@@ -57,3 +57,8 @@ section h2{font-size:21px}#playback footer{margin-bottom:6px}footer h2{margin:0}
 #goal,#counts,#pastCounts{font-size:15px;line-height:1.55;color:#163e38}
 #twin{border-top:2px solid #cadad7;padding:14px 0}
 @media(max-width:600px){#zones{grid-template-columns:1fr}#playback .row>*{min-width:0;max-width:100%}#playback #scene{min-width:0}}
+
+/* A compact map of the lab's real sections, usable without opening the tutorial. */
+.lab-path{margin:14px 0 18px;padding:14px;background:#eef6f2;border:1px solid #c9ded4;border-radius:14px}.lab-path-heading{display:flex;gap:12px;justify-content:space-between;align-items:flex-start;flex-wrap:wrap}.lab-path-heading h2{font-size:19px;margin:0 0 4px}.lab-path-heading p{margin:0 0 10px;font-size:13px}.lab-path-links{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px}.lab-path-links a{display:block;padding:9px;border:1px solid #c9ded4;border-radius:9px;background:#fff;color:#153c37;text-decoration:none;font-size:13px;line-height:1.4}.lab-path-links a:hover{background:#dbefe8}.lab-path-links span{display:block;font-size:12px;color:#425e66;margin-top:3px}.lab-path-links a:focus-visible,.lab-path button:focus-visible{outline:3px solid #2266b3;outline-offset:2px}.results-heading{font-size:19px;margin:0 0 5px}.results-help{margin:0 0 10px}@media(max-width:960px){.lab-path-links{grid-template-columns:repeat(4,minmax(0,1fr))}}@media(max-width:480px){.lab-path-links{grid-template-columns:repeat(2,minmax(0,1fr))}}@media print{.lab-path{display:none!important}}
+
+.lab-path-links a[aria-current]{background:#dbefe8;border-color:#0a6a5c}

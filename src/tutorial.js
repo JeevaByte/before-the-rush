@@ -6,6 +6,7 @@
 const KEY='rush-tutorial-v1'
 const isLab=!!document.getElementById('model')
 const entry=document.getElementById('tutorial-entry')
+const entries=[entry,...document.querySelectorAll('[data-tutorial]')].filter(Boolean)
 if(!entry)return
 const HOME=[
 {t:'Welcome',h:'<p>Before the Rush helps you plan a food bank shift before the queue forms. Everything runs in your browser: shifts stay on this device and every number comes from a simulation, not real client data.</p><p>This tour takes about two minutes. Close it any time with the × button or the Esc key, and reopen it from <strong>How to use</strong>.</p>'},
@@ -19,9 +20,9 @@ const HOME=[
 ]
 const LAB=[
 {t:'Welcome to the simulation lab',h:'<p>The lab stress-tests a shift: it simulates 8,000 shifts (two plans of 4,000 matched synthetic days each) to estimate queues, waiting times and closing time.</p><p>Everything here is synthetic — projections, not field measurements. Close this tour any time with × or Esc, and reopen it from <strong>How to use</strong>.</p>'},
-{t:'Shift settings',h:'<p>The sidebar holds the assumptions:</p><ul><li><strong>Families</strong> and <strong>Length</strong> size the shift.</li><li><strong>Registration</strong> and <strong>Collection</strong> set active staff. The separate <strong>Reg. desks</strong> and <strong>Pickup desks</strong> fields cap the space and equipment available (up to 5 and 10).</li><li><strong>Stop arrivals earlier by</strong> closes intake early.</li><li><strong>Arrival pattern</strong> shapes when families come (even, opening rush, mid-shift, last-minute, two peaks or custom).</li><li><strong>Service times</strong> and the late-finish limit (default 10%) refine the model.</li></ul><p><strong>Compare shifts →</strong> runs the plan. <strong>Reset example</strong> restores defaults — it replaces your current settings, so use it deliberately.</p>'},
+{t:'Shift settings',h:'<p>The sidebar holds the assumptions:</p><ul><li><strong>Families</strong> and <strong>Length</strong> size the shift.</li><li><strong>Registration staff</strong> and <strong>Collection staff</strong> set active staff. The separate <strong>Reg. desks</strong> and <strong>Pickup desks</strong> fields cap the space and equipment available (up to 5 and 10).</li><li><strong>Stop arrivals earlier by</strong> closes intake early.</li><li><strong>Arrival pattern</strong> shapes when families come (even, opening rush, mid-shift, last-minute, two peaks or custom).</li><li><strong>Service times</strong> and the late-finish limit (default 10%) refine the model.</li></ul><p><strong>Compare shifts →</strong> runs the plan. <strong>Reset example</strong> restores defaults — it replaces your current settings, so use it deliberately.</p>'},
 {t:'Sample shifts and stress tests',h:'<p><strong>Try a sample shift</strong> loads a preset (it replaces the current settings).</p><p><strong>Stress tests</strong> such as Two absent or Demand +30% change one assumption and rerun both plans; <strong>Undo last change</strong> restores the previous settings. These are editable assumptions, not forecasts.</p>'},
-{t:'Read the results',h:'<p>After a run, the Overview shows KPI cards — <strong>Under 15 minutes</strong>, <strong>Average wait</strong>, <strong>Over 15 min late</strong> — plus a verdict line.</p><p>“Both planning targets met” means the waiting target (90% under 15 minutes) and the late-finish limit are both satisfied. Uncertain results say so explicitly.</p>'},
+{t:'Read the results',h:'<p>After a run, Results shows the three headline metrics — <strong>Under 15 minutes</strong>, <strong>Average wait</strong>, <strong>Over 15 min late</strong> — plus a verdict line.</p><p>“Both planning targets met” means the waiting target (90% under 15 minutes) and the late-finish limit are both satisfied. Uncertain results say so explicitly.</p>'},
 {t:'Replay the queue',h:'<p><strong>Shift replay</strong> animates one synthetic day. Use <strong>Play</strong> or <strong>Pause</strong>, <strong>Restart</strong>, and speeds 1×, 5×, 20×.</p><p>Select a bar in the <strong>WAITING FAMILIES THROUGH THE SHIFT</strong> chart to jump to that minute; the clock shows the current minute and any time past close.</p>'},
 {t:'Move volunteers between stations',h:'<p><strong>Volunteer assignments</strong> lists splits; <strong>Apply suggested split</strong> adopts the best same-team option.</p><p>During replay, move one cross-trained volunteer with <strong>← Move to registration</strong> / <strong>Move to collection →</strong>, or drag the volunteer token between stations. <strong>What if intake ends earlier?</strong> compares an earlier admission cutoff.</p>'},
 {t:'Pin, compare and save',h:'<p><strong>Pin current shift</strong> keeps one result while you change settings; the Compare shifts panel then shows the difference.</p><p><strong>Saved shifts</strong> stores shifts in this browser only. <strong>Share settings</strong> copies a URL, <strong>Export JSON</strong> downloads the run, and <strong>Print / Save PDF</strong> prints the report.</p>'},
@@ -90,18 +91,17 @@ function open(){
  render()
  box.hidden=false
  document.addEventListener('keydown',onKey,true)
- entry.setAttribute('aria-expanded','true')
+ for(const trigger of entries)trigger.setAttribute('aria-expanded','true')
  dialog.focus()
 }
 function close(finished=false){
  if(!box||box.hidden)return
  box.hidden=true
  document.removeEventListener('keydown',onKey,true)
- entry.setAttribute('aria-expanded','false')
+ for(const trigger of entries)trigger.setAttribute('aria-expanded','false')
  if(!finished)remember({dismissed:true})
  const back=lastFocus&&typeof lastFocus.focus==='function'?lastFocus:entry
  back.focus()
 }
-entry.setAttribute('aria-expanded','false')
-entry.addEventListener('click',open)
+for(const trigger of entries){trigger.setAttribute('aria-expanded','false');trigger.addEventListener('click',open)}
 })()

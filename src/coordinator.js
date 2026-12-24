@@ -25,11 +25,12 @@ function openShift(){
  refresh()
 }
 function route(){
- const dest=['#plan','#team','#brief'].includes(location.hash)?location.hash.slice(1):'home'
+ const dest=['#plan','#team','#results','#brief'].includes(location.hash)?location.hash.slice(1):'home'
  $('home').hidden=dest!=='home'
  $('work').hidden=dest==='home'
+ for(const a of document.querySelectorAll('header nav a,.planner-path-links a')){if(a.getAttribute('href')==='#'+dest)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current')}
  if(dest!=='home'&&!shift)openShift()
- if(dest==='team'||dest==='brief')$(dest).scrollIntoView()
+ if(['team','results','brief'].includes(dest))$(dest).scrollIntoView()
  else scrollTo(0,0)
 }
 window.onhashchange=route
