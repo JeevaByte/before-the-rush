@@ -19,7 +19,14 @@ const home=await page(process.env.PUBLIC_URL?'./':'index.html')
 await home.waitForSelector('#preview')
 assert(await home.isHidden('#results'))
 const colours=await home.locator('#tutorial-entry').evaluate(e=>[getComputedStyle(e).color,getComputedStyle(e).backgroundColor]);assert.notEqual(colours[0],colours[1])
-await home.locator('[data-tutorial]').click();await home.locator('.btr-tut-dialog').waitFor();assert.match(await home.locator('.btr-tut-progress').innerText(),/Step 1 of 8/i);await home.keyboard.press('Escape');assert(await home.locator('.btr-tut').isHidden())
+await home.locator('[data-tutorial]').click();await home.locator('.btr-tut-dialog').waitFor();assert.match(await home.locator('.btr-tut-progress').innerText(),/Step 1 of 8/i)
+assert.equal(await home.locator('.btr-tut-dialog').getAttribute('aria-modal'),'false')
+for(const id of ['plan','team','team','results','results','brief','results']){
+ await home.locator('.btr-tut-next').click();assert.equal(await home.evaluate(()=>location.hash),'#'+id);assert(await home.locator('#'+id).isVisible());assert(await home.locator('#'+id).evaluate(e=>e.classList.contains('btr-tut-target')))
+}
+// A real tab should remain operable, and Back should navigate to its step.
+await home.locator('header nav a[href="#team"]').click();await home.waitForSelector('header nav a[href="#team"][aria-current="location"]');assert(await home.locator('.btr-tut').isVisible())
+await home.locator('.btr-tut-back').click();assert.equal(await home.evaluate(()=>location.hash),'#brief');await home.locator('.btr-tut-next').click();await home.locator('.btr-tut-finish').click();assert(await home.locator('.btr-tut').isHidden());assert.equal(await home.locator('#families').inputValue(),'120');await home.locator('.brand').click();await home.waitForSelector('#home:not([hidden])')
 await home.click('.primary')
 await home.waitForSelector('#options button')
 await home.locator('.planner-path-links a[href="#results"]').click();await home.waitForSelector('.planner-path-links a[href="#results"][aria-current="location"]');assert(await home.locator('#results').isVisible())
@@ -36,7 +43,14 @@ await home.close()
 console.log(width,'coordinator passed')
 const p=await page('lab.html')
 await p.waitForSelector('#results')
-assert.equal(await p.locator('#lab-path a').count(),7);await p.locator('#lab-path [data-tutorial]').click();await p.locator('.btr-tut-dialog').waitFor();await p.keyboard.press('Escape');assert(await p.locator('.btr-tut').isHidden());await p.locator('#lab-path a[href="#playback"]').click();assert.equal(await p.evaluate(()=>document.activeElement.id),'playback')
+assert.equal(await p.locator('#lab-path a').count(),7);await p.locator('#lab-path [data-tutorial]').click();await p.locator('.btr-tut-dialog').waitFor()
+const inputs=await p.locator('#settings input').evaluateAll(els=>els.map(e=>e.value))
+for(const id of ['settings','stress','results','playback','staff','baseline','method']){
+ await p.locator('.btr-tut-next').click();assert(await p.locator('#'+id).isVisible());assert(await p.locator('#'+id).evaluate(e=>e.classList.contains('btr-tut-target')))
+}
+await p.locator('.btr-tut-back').click();assert(await p.locator('#baseline').evaluate(e=>e.classList.contains('btr-tut-target')))
+await p.locator('.btr-tut-next').click();await p.locator('.btr-tut-finish').click();assert(await p.locator('.btr-tut').isHidden());assert.deepEqual(await p.locator('#settings input').evaluateAll(els=>els.map(e=>e.value)),inputs)
+await p.locator('#lab-path a[href="#playback"]').click();assert.equal(await p.evaluate(()=>document.activeElement.id),'playback')
 for(const id of ['settings','results','playback','staff','baseline','library','method']){
 if(width<961)await p.click('#sections')
 await p.click('nav a[href="#'+id+'"]')

@@ -1,11 +1,10 @@
-/* Guided tutorial — additive overlay styles for both pages. Prefix: btr-tut */
+/* Guided tutorial — nonmodal, on-page navigation. Prefix: btr-tut */
 #tutorial-entry{white-space:nowrap}
-.btr-tut{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:14px}
+.btr-tut{position:fixed;inset:0;z-index:1000;display:flex;align-items:flex-end;justify-content:flex-end;padding:14px;pointer-events:none}
 .btr-tut[hidden]{display:none!important}
-.btr-tut-backdrop{position:absolute;inset:0;background:rgba(9,38,32,.55)}
-.btr-tut-dialog{position:relative;background:#fff;color:#173b32;border:1px solid #cdd9d2;border-radius:16px;box-shadow:0 18px 48px rgba(8,40,33,.35);width:min(600px,100%);max-height:86vh;overflow:auto;padding:18px 20px;font-size:15px;line-height:1.5}
+.btr-tut-dialog{position:relative;background:#fff;color:#173b32;border:1px solid #cdd9d2;border-radius:16px;box-shadow:0 18px 48px rgba(8,40,33,.35);width:min(430px,100%);max-height:min(54vh,480px);padding:14px 16px;pointer-events:auto;display:flex;flex-direction:column;overflow:hidden;font-size:15px;line-height:1.5}
 .btr-tut-dialog:focus{outline:none}
-.btr-tut-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
+.btr-tut-content{min-height:0;overflow:auto;overscroll-behavior:contain}.btr-tut-target{outline:3px solid #168271;outline-offset:3px;scroll-margin-top:16px;scroll-margin-bottom:48vh}.btr-tut-head{flex-shrink:0;display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
 .btr-tut-progress{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#0a6a5c;margin:0}
 .btr-tut-close{border:1px solid #b9c8c1;background:#fff;color:inherit;border-radius:8px;font-size:18px;line-height:1;padding:4px 10px;cursor:pointer}
 .btr-tut-close:hover{background:#eef6f2}
@@ -15,7 +14,7 @@
 .btr-tut-body ul{margin:0 0 10px;padding-left:20px}
 .btr-tut-body li{margin-bottom:6px}
 .btr-tut-body a{color:#0a6a5c;font-weight:600}
-.btr-tut-foot{display:flex;align-items:center;gap:8px;margin-top:14px;flex-wrap:wrap}
+.btr-tut-foot{flex-shrink:0;display:flex;align-items:center;gap:8px;margin-top:14px;flex-wrap:wrap}
 .btr-tut-spacer{flex:1}
 .btr-tut-foot button{border:1px solid #b9c8c1;background:#fff;color:inherit;border-radius:9px;padding:9px 14px;font-size:14px;font-weight:600;cursor:pointer}
 .btr-tut-foot button:hover{background:#eef6f2}
@@ -23,4 +22,8 @@
 .btr-tut-foot .btr-tut-next,.btr-tut-foot .btr-tut-finish{background:#0e5e4f;border-color:#0e5e4f;color:#fff}
 .btr-tut-foot .btr-tut-next:hover,.btr-tut-foot .btr-tut-finish:hover{background:#0a4a3e}
 .btr-tut button:focus-visible,.btr-tut a:focus-visible{outline:3px solid #df913d;outline-offset:2px}
-@media(max-width:480px){.btr-tut{padding:8px}.btr-tut-dialog{max-height:92vh;padding:14px}.btr-tut-foot button{flex:1 1 auto;text-align:center}}
+@media(max-width:480px){.btr-tut{padding:8px}.btr-tut-dialog{max-height:46vh;padding:12px}.btr-tut-foot button{flex:1 1 auto;text-align:center}}
+@media print{.btr-tut{display:none!important}.btr-tut-target{outline:none}}
+
+/* Keep guided targets below the lab sticky navigation and the desktop animation unobstructed. */
+body:has(#navigation) .btr-tut-target{scroll-margin-top:82px}@media(min-width:961px){.btr-tut-lab-results{justify-content:flex-start}.btr-tut-lab-results .btr-tut-dialog{width:min(320px,100%)}}@media(max-width:960px){body:has(#navigation) .btr-tut-target{scroll-margin-top:138px}}

@@ -336,15 +336,30 @@ document.addEventListener('keydown',e=>{
 for(const type of ['click','focusin'])document.addEventListener(type,e=>{
  if(!navigation.contains(e.target)&&!menu.contains(e.target))toggleMenu(false)
 })
-function jump(link){
+function jump(link,focus=true){
  const target=$(link.hash.slice(1))
  if(target===form||target===$('library'))expand(true)
  if(target.tagName==='DETAILS')target.open=true
  for(const a of document.querySelectorAll('#navigation a,#lab-path a')){if(a.hash===link.hash)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current')}
  target.tabIndex=-1
- target.focus({preventScroll:true})
+ if(focus)target.focus({preventScroll:true})
  target.scrollIntoView({block:'start'})
 }
+document.addEventListener('btr:tutorial-navigate',e=>{
+ const id=e.detail
+ if(id==='heading'){scrollTo(0,0);return}
+ if(id==='stress'){
+  expand(true);const target=$('stress');target.closest('details').open=true
+  const settings=navigation.querySelector('a[href="#settings"]');jump(settings,false);target.scrollIntoView({block:'start'});return
+ }
+ const link=[...navigation.querySelectorAll('a')].find(a=>a.hash==='#'+id)
+ if(!link)return
+ if($('results').hidden&&$('results').contains($(id))){
+  // Do not trigger a new calculation or overwrite inputs just to show guidance.
+  jump(navigation.querySelector('a[href="#settings"]'),false);return
+ }
+ jump(link,false)
+})
 $('lab-path').onclick=e=>{
  const link=e.target.closest('a')
  if(!link||e.ctrlKey||e.metaKey||e.shiftKey)return
