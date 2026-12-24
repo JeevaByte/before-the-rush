@@ -6,7 +6,9 @@ A browser-based comparison of volunteer staffing and admission cutoffs for a pre
 
 Run `node build.mjs` with Node 22 or newer and open `dist/index.html` directly in a modern browser. Use the sample shift or import a rota with anonymous IDs, adjust availability and training, then print a briefing. Shifts are stored in this browser. Open the simulation lab to explore the selected split and detailed assumptions. For static deployment publish the entire `dist` directory, including `lab.html`. No package installation required.
 
-With Node 22 or newer, run `node --test test.mjs app.test.mjs`, `node benchmark.mjs` and `node audit.mjs`. The audit creates audit.json locally.
+With Node 22 or newer, run `node --test test.mjs app.test.mjs`, `node benchmark.mjs` and `node audit.mjs`. The audit creates audit.json locally. With Playwright and Chromium installed, run `node capacity-check.cjs` against the built pages to verify the 15-person planner/lab handoff and the full 500-family maximum scenario.
+
+Shift limits: 1–500 families, 30–720 minutes, up to 5 registration and 10 collection desks (15 active volunteers), with up to 50 roster entries. Default desk limits remain 3 and 5. Larger simulations can take longer on slower devices; the worker keeps the interface responsive.
 
 Each plan simulates 4,000 days with matched synthetic arrivals and service times, checking all positive fixed staffing splits within station caps. A family waits at registration and collection. Its total excludes service. Each day contributes an equal-weight fraction waiting strictly under 15 minutes. The minimum requires a simultaneous 95% lower bound of at least 90% with all smaller plans ruled out. Session success and late finish rates are separate empirical measures.
 

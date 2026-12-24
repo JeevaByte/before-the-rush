@@ -54,7 +54,11 @@ function hall(canvas,trace,staff,time){
   box(x+10,65,192,220,'#f7eedf',9)
   box(x+209,65,126,220,'#ddece6',9)
   for(let j=0;j<staff[i];j++){
-   const y=175+(j-(staff[i]-1)/2)*43
+   const compact=staff[i]>5,rows=Math.ceil(staff[i]/2)
+   const y=compact?175+(j%rows-(rows-1)/2)*43:175+(j-(staff[i]-1)/2)*43
+   if(compact){
+    c.save();c.translate(x+210+Math.floor(j/rows)*62,y);c.scale(.47,.65);c.translate(-(x+210),-y)
+   }
    person(j+2*i,x+302,y+18,true)
    box(x+267,y+5,61,15,'#976240')
    box(x+265,y,65,12,'#dca970')
@@ -68,6 +72,7 @@ function hall(canvas,trace,staff,time){
     const step=still?1:Math.min(1,(time-visitor.start)/Math.min(.5,(visitor.end-visitor.start)*.5))
     person(visitor.id,x+242-30*(1-step),y+19,false,Math.sin(step*Math.PI*4)*3)
    }
+   if(compact)c.restore()
   }
   q.slice(0,20).forEach(({id,from},n)=>{
    const step=still?1:Math.min(1,(time-from)*2)

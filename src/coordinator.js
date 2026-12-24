@@ -1,13 +1,13 @@
 'use strict'
 const workerURL=URL.createObjectURL(new Blob([document.getElementById('engine').textContent],{type:'text/javascript'}))
 const $=id=>document.getElementById(id)
-const fields=['title','day','start','minutes','families','pattern']
+const fields=['title','day','start','minutes','families','pattern','rcap','ccap']
 const skills=['registration','collection','both']
 const validID=/^[A-Za-z0-9_-]{1,20}$/
 const key='rush-coordinator-v1'
 const pct=n=>(Math.round(n*10000+1e-8)/100).toFixed(2)+'%'
 function create(sample=false){
- return {title:sample?'Saturday pantry · Sample':'New shift',day:'',start:'10:00',minutes:180,families:120,pattern:'even',
+ return {title:sample?'Saturday pantry · Sample':'New shift',day:'',start:'10:00',minutes:180,families:120,pattern:'even',rcap:3,ccap:5,
  team:sample?['registration','collection','both','both','collection','collection','registration','both'].map((skill,i)=>({id:'V0'+(i+1),skill,available:i<6})):[]}
 }
 let shifts=[create(true)],index=0,shift,worker,previous,report
@@ -19,6 +19,7 @@ function save(){
 }
 function openShift(){
  shift=shifts[index]
+ shift.rcap??=3;shift.ccap??=5
  for(const k of fields)$(k).value=shift[k]
  roster()
  refresh()
@@ -106,10 +107,10 @@ function refresh(){
  $('lab').hidden=true;$('print').disabled=true
  const status=s=>$('status').textContent=s
  const ids=shift.team.map(v=>v.id.toUpperCase())
- if(!shift.title.trim()||fields.some(k=>!$(k).checkValidity()))return status('Check the shift name, start time, length and family count.')
+ if(!shift.title.trim()||fields.some(k=>!$(k).checkValidity()))return status('Check the shift name, start time, length, family count and available desks.')
  if(ids.some(id=>!validID.test(id))||new Set(ids).size!==ids.length)return status('Use unique volunteer IDs with letters, numbers, hyphens or underscores.')
  if(team.length<2||!assign(team,[1,1]))return status('Each station needs a different trained volunteer. Check availability and training.')
- const input={families:+shift.families,minutes:+shift.minutes,pattern:shift.pattern,early:15,reg:1,col:1,r0:1,r1:2,r2:4,c0:2,c1:4,c2:7}
+ const input={families:+shift.families,minutes:+shift.minutes,pattern:shift.pattern,rcap:+shift.rcap,ccap:+shift.ccap,early:15,reg:1,col:1,r0:1,r1:2,r2:4,c0:2,c1:4,c2:7}
  const signature=JSON.stringify(input)
  if(signature!==previous){
   worker?.terminate();report=null;previous=signature
@@ -123,7 +124,7 @@ function refresh(){
   worker.onerror=()=>{previous=null;status('Could not run the model. Serve this page over HTTP and try again.')}
   worker.postMessage(input)
  }
- if(!report)return status('Testing the available staffing options…')
+ if(!report)return status('Testing the available staffing options…'+(+shift.families>250||+shift.rcap*+shift.ccap>15?' Larger shifts can take longer on this device.':''))
  const all=report.filter(p=>assign(team,p.staff))
  const size=Math.max(...all.map(p=>p.total))
  const choices=all.filter(p=>p.total===size).sort((a,b)=>b.mean-a.mean||a.lateOver15-b.lateOver15)
@@ -159,11 +160,11 @@ function brief(p,allocation,all){
  planText(all,.1,+shift.minutes,p),
  p.status==='uncertain'?'Waiting target uncertain.':p.status==='misses'?'Below the 90% waiting target. Review capacity before opening.':'Average waiting target met.',
  p.lateOver15>.1?'Late finishes exceed 10%. Arrange closing cover.':'Late finishes within the 10% limit.',
- 'Assumes empty queues at opening and full-shift cover. Confirm the rota and check for early arrivals before opening.'
+ 'Desk limits: '+shift.rcap+' registration, '+shift.ccap+' collection. Assumes empty queues at opening and full-shift cover. Confirm the rota and check for early arrivals before opening.'
  ].join('\n')
  $('print').disabled=false
  $('lab').hidden=false
- $('lab').href='lab.html#'+new URLSearchParams({families:shift.families,minutes:shift.minutes,pattern:shift.pattern,reg:p.staff[0],col:p.staff[1]})
+ $('lab').href='lab.html#'+new URLSearchParams({families:shift.families,minutes:shift.minutes,pattern:shift.pattern,reg:p.staff[0],col:p.staff[1],rcap:shift.rcap,ccap:shift.ccap})
 }
 $('print').onclick=()=>window.print()
 route()

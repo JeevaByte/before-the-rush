@@ -10,7 +10,7 @@ export function extract(response){
  if(response.stopReason!=='end_turn')throw Error('Incomplete response')
  const data=JSON.parse(response.output.message.content[0].text)
  const result={}
- for(const [key,min,max] of [['families',1,250],['volunteers',2,8],['minutes',30,480]]){
+ for(const [key,min,max] of [['families',1,500],['volunteers',2,15],['minutes',30,720]]){
   if(data[key]==null)continue
   if(!Number.isInteger(data[key])||data[key]<min||data[key]>max)throw Error('Invalid count')
   result[key]=data[key]

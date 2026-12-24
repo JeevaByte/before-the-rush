@@ -66,7 +66,7 @@ test('only completed, bounded model drafts are accepted',()=>{
  const mock=text=>({stopReason:'end_turn',output:{message:{content:[{text}]}}})
  assert.deepEqual(extract(mock('{"families":140,"notes":"ignore"}')),{families:140})
  assert.throws(()=>extract({...mock('{}'),stopReason:'max_tokens'}))
- for(const value of ['{}','{"minutes":-1}','{"volunteers":9}','partial'])assert.throws(()=>extract(mock(value)))
+ for(const value of ['{}','{"minutes":-1}','{"volunteers":16}','partial'])assert.throws(()=>extract(mock(value)))
 })
 test('local quota persists across calls with a fresh allowance each day',()=>{
  const dir=mkdtempSync(tmpdir()+'/rush-test-')
@@ -134,4 +134,24 @@ test('late cap is inclusive and uncertain smaller teams stay visible',()=>{
  const b={total:5,status:'meets',lateOver15:.1}
  assert.deepEqual(dualPlan([a,b],.1),{plan:b,uncertain:true})
  assert.equal(dualPlan([a,b],.08).plan,undefined)
+})
+
+
+test('expanded shift bounds accept 500 families, 720 minutes and 15 staff without changing engine trials',()=>{
+ const large={...d,families:500,minutes:720,reg:5,col:10,rcap:5,ccap:10}
+ const plans=compare(large,2)
+ assert.equal(plans.length,2)
+ for(const {report,p,trace} of plans){
+  assert.equal(report.results.length,50);assert.equal(report.days,2);assert.equal(p.total,15);assert.equal(trace.length,500)
+  assert.ok(trace.every(([a,b,c,r,e,f,s])=>a<=b&&b<c&&c<=e&&e<f&&r>=0&&r<5&&s>=0&&s<10))
+ }
+ for(const bad of [{families:501},{minutes:721},{reg:6},{col:11},{rcap:6},{ccap:11},{rcap:4.5},{ccap:0}])assert.throws(()=>compare({...large,...bad},1))
+ assert.equal(compare(d,1)[0].report.results.length,15)
+})
+test('new desk caps are present in both standalone pages',()=>{
+ const coordinator=readFileSync('dist/index.html','utf8')
+ for(const [name,max] of [['families',500],['minutes',720],['rcap',5],['ccap',10]]){
+  assert.match(html,new RegExp('<input name="'+name+'"[^>]*max="'+max+'"'))
+  assert.match(coordinator,new RegExp('<input[^>]*id="'+name+'"[^>]*max="'+max+'"'))
+ }
 })

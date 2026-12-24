@@ -35,7 +35,8 @@ function simulate(destination=null){
   input.reportValidity();message('Review the highlighted setting.',true);return
  }
  config=read()
- message('Testing staffing options across 8,000 simulated shifts…')
+ if(config.reg>config.rcap||config.col>config.ccap){expand(true);message('Staff cannot exceed available desks. Increase the relevant desk limit or reduce staff.',true);return}
+ message('Testing staffing options across 8,000 simulated shifts…'+(config.families>250||config.rcap*config.ccap>15?' Larger shifts can take longer on this device.':''))
  const url=URL.createObjectURL(new Blob([$('model').textContent],{type:'text/javascript'}))
  try{
   const w=job=new Worker(url)
@@ -217,7 +218,7 @@ $('csv').onchange=async e=>{
  const raw=(await f.text()).trim()
  if(!/^\d+(\s*,\s*\d+){1,23}$/.test(raw))return message('Use a row of 2–24 comma-separated counts.',true)
  const total=raw.split(',').reduce((s,x)=>s+Number(x),0)
- if(total<1||total>250)return message('CSV total must be 1–250 families.',true)
+ if(total<1||total>500)return message('CSV total must be 1–500 families.',true)
  change({weights:raw.split(',').map(Number).join(','),families:total,pattern:'custom'})
 }
 $('prompt').oninput=()=>{$('accept').hidden=true;$('suggestion').textContent=''}
@@ -248,7 +249,7 @@ $('parse').onclick=async()=>{
  if(n)proposed.families=n
  if(v)Object.assign(proposed,split(v,d))
  if(h)proposed.minutes=Math.round(h*60)
- const ok=(!n||n<=250)&&(!h||(h>=.5&&h<=8))&&Object.keys(proposed).length>0&&(!v||(v>=2&&v<=d.rcap+d.ccap))
+ const ok=(!n||n<=500)&&(!h||(h>=.5&&h<=12))&&Object.keys(proposed).length>0&&(!v||(v>=2&&v<=d.rcap+d.ccap))
  $('accept').hidden=!ok
  $('suggestion').textContent=ok?source+Object.entries(proposed).map(([k,v])=>({reg:'Registration',col:'Collection',minutes:'Minutes',pattern:'Arrivals',families:'Families'}[k]+' '+v)).join(' · ')+'. Check this split and the assumed times. Other settings stay unchanged.':'Use numeric counts and a team that fits the desks.'
 }

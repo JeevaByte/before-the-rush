@@ -6,9 +6,9 @@ export function compare(d,days=4000){
  const weights=pattern==='custom'?String(d.weights).split(',').map(Number):null
  if(weights&&(weights.length<2||weights.length>24||!weights.every(x=>Number.isFinite(x)&&x>=0&&x<=10000)||!weights.some(x=>x>0)))throw Error('Enter 2 to 24 non-negative counts, with at least one arrival.')
  const caps=[d.rcap??3,d.ccap??5]
- if(caps[0]>3||caps[1]>5||d.reg>caps[0]||d.col>caps[1])throw Error('Staff cannot exceed the available desks at either station.')
+ if(!caps.every(Number.isInteger)||caps[0]<1||caps[0]>5||caps[1]<1||caps[1]>10||d.reg>caps[0]||d.col>caps[1])throw Error('Staff cannot exceed the available desks at either station.')
 
- for(const [k,max] of Object.entries({families:250,reg:3,col:5,minutes:480,early:120}))
+ for(const [k,max] of Object.entries({families:500,reg:5,col:10,minutes:720,early:120}))
   if(!Number.isInteger(d[k])||d[k]<1||d[k]>max)throw Error('Check shift settings.')
  if(d.minutes<30||d.early>=d.minutes)throw Error('The cutoff must be shorter than the shift.')
  const times=['r','c'].map(k=>[d[k+0],d[k+1],d[k+2]])
