@@ -156,21 +156,45 @@ function refresh(){
  $('options').firstChild.click()
 }
 function brief(p,allocation,all){
- const names=group=>group.map(v=>v.id).join(', ')||'None'
+ const node=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n}
+ const section=(title,cls)=>{const n=node('section',null,'brief-section'+(cls?' '+cls:''));n.append(node('h3',title));return n}
  const [h,m]=shift.start.split(':').map(Number)
  const end=h*60+m+Number(shift.minutes)
  const close=String(Math.floor(end/60)%24).padStart(2,'0')+':'+String(end%60).padStart(2,'0')+(end>=1440?' next day':'')
- $('summary').textContent=shift.title+' · '+(shift.day||'Undated')+' · '+shift.start+'–'+close
- $('sheet').textContent=[
- shift.families+' families · '+$('pattern').selectedOptions[0].text+' arrivals',
- 'Registration — '+names(allocation.reg),'Collection — '+names(allocation.col),'Reserve — '+names(allocation.reserve),
- 'Absent — '+names(shift.team.filter(v=>!v.available)),'',
- 'Simulation · '+pct(p.mean)+' wait under 15 minutes. Average wait '+p.meanWait.toFixed(1)+' minutes. '+pct(p.lateOver15)+' of shifts finish over 15 minutes late.',
- planText(all,.1,+shift.minutes,p),
- p.status==='uncertain'?'Waiting target uncertain.':p.status==='misses'?'Below the 90% waiting target. Review capacity before opening.':'Average waiting target met.',
- p.lateOver15>.1?'Late finishes exceed 10%. Arrange closing cover.':'Late finishes within the 10% limit.',
- 'Desk limits: '+shift.rcap+' registration, '+shift.ccap+' collection. Assumes empty queues at opening and full-shift cover. Confirm the rota and check for early arrivals before opening.'
- ].join('\n')
+ const date=shift.day?new Intl.DateTimeFormat('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}).format(new Date(shift.day+'T00:00:00Z')):'Undated'
+ $('summary').textContent=shift.title
+ const sheet=$('sheet'),frag=document.createDocumentFragment()
+ const meta=node('dl',null,'brief-meta')
+ for(const [label,value] of [['Date',date],['Shift time',shift.start+'–'+close+' ('+shift.minutes+' min)'],['Expected families',shift.families],['Arrival pattern',$('pattern').selectedOptions[0].text]]){
+  const item=node('div');item.append(node('dt',label),node('dd',value));meta.append(item)
+ }
+ frag.append(meta)
+ const assignments=section('Volunteer assignments'),groups=node('div',null,'brief-assignments')
+ for(const [label,group,role] of [['Registration',allocation.reg,'registration'],['Collection',allocation.col,'collection'],['Reserve',allocation.reserve,'reserve'],['Absent',shift.team.filter(v=>!v.available),'absent']]){
+  const card=node('div',null,'brief-role');card.dataset.role=role
+  const title=node('h4',label);title.append(node('span',group.length,'brief-count'));card.append(title)
+  if(group.length){const ids=node('ul',null,'brief-ids');for(const v of group)ids.append(node('li',v.id));card.append(ids)}else card.append(node('p','None','brief-muted'))
+  groups.append(card)
+ }
+ assignments.append(groups);frag.append(assignments)
+ const results=section('Simulation results'),metrics=node('div',null,'brief-metrics')
+ const waitOK=p.status==='meets',lateOK=p.lateOver15<=.1
+ for(const [label,value,detail,level] of [
+  ['Families waiting under 15 min',pct(p.mean),p.status==='uncertain'?'90% target uncertain':waitOK?'90% target met':'Below 90% waiting target',waitOK?'good':'warn'],
+  ['Average wait',p.meanWait.toFixed(1)+' min','Both stations combined','neutral'],
+  ['Shifts finishing over 15 min late',pct(p.lateOver15),lateOK?'Within 10% limit':'Above 10% late-finish limit',lateOK?'good':'warn']]){
+  const card=node('div',null,'brief-metric '+level);card.append(node('span',label),node('strong',value),node('small',detail));metrics.append(card)
+ }
+ results.append(metrics,node('p','Based on 4,000 synthetic sessions per split. Estimates, not measured outcomes.','brief-muted'));frag.append(results)
+ const decision=section(waitOK&&lateOK?'Planning checks met':'Action needed before opening','brief-decision '+(waitOK&&lateOK?'good':'warn'))
+ decision.append(node('p',planText(all,.1,+shift.minutes,p)))
+ const checklist=node('ul')
+ checklist.append(node('li',p.status==='uncertain'?'Waiting target uncertain. Review demand and staffing.':waitOK?'Average waiting target met.':'Below the 90% waiting target. Review capacity before opening.'))
+ checklist.append(node('li',lateOK?'Late finishes within the 10% limit.':'Late finishes exceed 10%. Arrange closing cover.'))
+ decision.append(checklist);frag.append(decision)
+ const assumptions=section('Assumptions to confirm','brief-assumptions')
+ assumptions.append(node('p','Desk limits: '+shift.rcap+' registration, '+shift.ccap+' collection. Assumes empty queues at opening and full-shift cover. Confirm the rota and check for early arrivals before opening.'))
+ frag.append(assumptions);sheet.replaceChildren(frag)
  $('print').disabled=false
  $('lab').hidden=false
  $('lab').href='lab.html#'+new URLSearchParams({families:shift.families,minutes:shift.minutes,pattern:shift.pattern,reg:p.staff[0],col:p.staff[1],rcap:shift.rcap,ccap:shift.ccap})
