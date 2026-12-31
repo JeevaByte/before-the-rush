@@ -1,61 +1,116 @@
 # Before the Rush
 
-[Open the live planner on AWS Amplify](https://main.d376y35e5ak2vx.amplifyapp.com/)
+**A practical shift rehearsal and volunteer staffing planner for food banks.**
 
-A browser-based comparison of volunteer staffing and admission cutoffs for a pre-packed food bank. No account, APIs or package installation required.
+Two volunteers cancel just before opening. Do you move someone to registration, add collection cover or change how the shift is organised? Before the Rush lets a coordinator compare those choices before families arrive.
 
-Run `node build.mjs` with Node 22 or newer and open `dist/index.html` directly in a modern browser. Use the sample shift or import a rota with anonymous IDs, adjust availability and training, then print a briefing. Shifts are stored in this browser. Open the simulation lab to explore the selected split and detailed assumptions. For static deployment publish the entire `dist` directory, including `lab.html`. No package installation required.
+[**Open the live planner**](https://main.d376y35e5ak2vx.amplifyapp.com/) · [Simulation lab](https://main.d376y35e5ak2vx.amplifyapp.com/lab.html) · [AWS Builder Center project](https://builder.aws.com/project/3NQMiyPAg4FSg4cVN1uZTMb8fT9/before-the-rush)
 
-With Node 22 or newer, run `node --test test.mjs app.test.mjs`, `node benchmark.mjs` and `node audit.mjs`. The audit creates audit.json locally. With Playwright and Chromium installed, run `node capacity-check.cjs` against the built pages to verify the 15-person planner/lab handoff and the full 500-family maximum scenario.
+[![Check simulator](https://github.com/JeevaByte/before-the-rush/actions/workflows/test.yml/badge.svg)](https://github.com/JeevaByte/before-the-rush/actions/workflows/test.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-Shift limits: 1–500 families, 30–720 minutes, up to 5 registration and 10 collection desks (15 active volunteers), with up to 50 roster entries. Default desk limits remain 3 and 5. Larger simulations can take longer on slower devices; the worker keeps the interface responsive.
+> **Prototype, not an operational food-bank system.** All examples use synthetic data. Results are model-based estimates, not measured improvements or a promise of real-world waiting times.
 
-Each plan simulates 4,000 days with matched synthetic arrivals and service times, checking all positive fixed staffing splits within station caps. A family waits at registration and collection. Its total excludes service. Each day contributes an equal-weight fraction waiting strictly under 15 minutes. The minimum requires a simultaneous 95% lower bound of at least 90% with all smaller plans ruled out. Session success and late finish rates are separate empirical measures.
+## What you can do
 
-Earlier intake compresses the same number of arrivals. No access loss, breaks, role changes or real client data are modelled. The example is illustrative and has no field validation. This prototype has no live AI or cloud backend.
+| Need | Feature |
+| --- | --- |
+| Know who can work today | Enter volunteers or import an anonymous rota (CSV). |
+| Decide where volunteers go | Compare trained staffing splits within registration and collection desk limits. |
+| Prepare for a busy shift | Test absence, demand and arrival patterns; compare admission cutoffs. |
+| Understand the result | Replay one synthetic day, inspect station waits and compare alternatives. |
+| Brief volunteers | Generate an assignment sheet and print or save it as a PDF. |
 
-MIT licence. See LICENSE.
+No account, credentials, package installation or AI subscription is required to use the hosted planner.
 
-## Try a shift
+## Try it in two minutes
 
-1. Compare the example, choose **Two absent** and inspect both stations. Apply the highest-scoring split for the same team. Check whether it still misses the target.
-2. Switch between admission policies. Select a bar to replay one synthetic day. The chart samples 24 moments and can miss peaks between them. The headline results use all trials.
-3. Try early, middle, late or two-peak arrivals. For custom arrivals import a single CSV row such as `30,50,25,15`. The 2–24 counts describe equal portions of the intake window. The import sets the family total, then each family independently samples the resulting distribution. Use aggregate counts only.
-4. Save locally, share the URL fragment on a hosted copy, export JSON or print to PDF. Anyone with the link can see the settings. Saved names stay in this browser.
+1. Open the [live planner](https://main.d376y35e5ak2vx.amplifyapp.com/) and choose **Take the 2-minute guided tour** or **Explore a sample shift**.
+2. Review the example: **120 families in 3 hours**, six volunteers available and two absent.
+3. In **Volunteers**, check availability and skills. Try marking one person unavailable.
+4. In **Staffing options**, compare the split and waiting/closing-time checks. If no split passes, review the constraint rather than treating a failing plan as a recommendation.
+5. Open **Briefing** to review registration, collection, reserve and absent groups. Print or save the briefing.
+6. Follow **Test this split in the simulation lab** to replay the queue, try a stress test or pin and compare an alternative.
 
-Station utilisation counts only work during scheduled minutes. Best same-team results rank modelled averages and may reflect simulation noise. The adjustable late-finish limit defaults to 10% as an example. It checks the lowest observed late rate among qualifying minimum-size teams. It never silently increases staffing. Stress tests are editable assumptions, not forecasts.
+[Full walkthrough, CSV format and metric explanations →](docs/user-guide.md)
 
-## Optional local Bedrock preview
+## A reproducible example
 
-The hosted page uses local numeric rules. To try the separate loopback-only integration, build first and run `node planner.mjs`. Open http://127.0.0.1:8047/ and expand Planning assistant. Inference is disabled by default.
+A separate lab example uses 120 families, a 180-minute shift, two registration volunteers and three collection volunteers, default desk caps/service times, even arrivals and seed `20261213`.
 
-Only enable paid inference after confirming eligibility, costs and model access. Use AWS CLI v2 with a personal profile scoped to the chosen model. Set AWS_PROFILE, AWS_REGION, RUSH_MODEL (a Converse-compatible text model ID) and RUSH_BEDROCK=1 before starting the server. Stop the process to disable it. Never publish the local server.
+| Same five volunteers | Intake until closing | Intake ends 15 min earlier |
+| --- | ---: | ---: |
+| Families waiting under 15 min (modelled mean) | 95.33% | 81.53% |
+| Shifts finishing more than 15 min late | 30.20% | 5.48% |
 
-Opting in sends up to 800 characters to Bedrock on preview. Omit names and identifiers. The server issues one request at a time with an eight-second CLI timeout, 300 output tokens and ten attempts per UTC day per local home directory. These limits do not cap charges in currency. The server uses a private temporary file for the request and keeps empty quota markers. Avoid enabling CLI history or request logging. Incomplete responses and errors fall back to local rules. Confirm counts and the proposed split before simulation. Results and explanations always come from the engine and templates.
+The key insight: ending intake earlier can reduce late finishes while increasing waits when the same number of arrivals must fit a shorter window. A good waiting-time result alone does not establish that a shift can close on time. These are synthetic calculations from `node audit.mjs`; the model does not account for people turned away by an earlier cutoff.
 
-Model parsing and quota tests use synthetic responses. Live inference remains unverified. See [Amplify build notes](docs/amplify.md).
-
-## Comparing alternatives
-
-Select **Pin current shift** to retain one result in the current tab. Change the intake cutoff, apply a stress test or load a saved shift. The comparison reports changes in staffing, wait, overrun and late finishes. Percentage changes are shown in percentage points. The pin clears on reload.
-
-On small screens use **Edit shift & stress tests** for settings, saved shifts and stress tests. The planning assistant answers three questions from the selected simulation using local templates. These answers need no credentials. The text preview accepts example phrases such as “150 families, 6 volunteers, 3 hours, opening rush”. Review the proposed settings before applying them.
-
-## Try a shift
-
-Choose Quiet morning, Opening rush or After work. These are synthetic examples that replace the current settings. Pin the result in Compare, then try another shift. On narrower screens, open Sections in the top bar to jump directly to staffing, saved shifts or replay.
-
-## Architecture
+## How it works
 
 ```mermaid
-flowchart TD
-  A[GitHub main] --> B[Build and test]
-  B --> C[Single HTML artifact]
-  C -->|When AWS role is configured| D[Amplify Hosting]
-  D --> E[Browser planner]
-  E -->|Shift settings| F[Simulation worker]
-  F -->|Estimates| E
-  E <-->|Saved shifts| G[Browser local storage]
+flowchart LR
+    GH["GitHub source"] --> CI["Build and test"]
+    CI --> ART["Static index.html + lab.html"]
+    ART --> AWS["AWS Amplify Hosting"]
+    AWS --> UI["Browser: planner + lab"]
+    UI -->|Scenario and desk limits| W["Web Worker: simulation"]
+    W -->|Wait and closing estimates| UI
+    UI <-->|Local saved shifts| LS["Browser storage"]
+    UI --> OUT["Printable briefing / export"]
 ```
 
-See [publishing setup](docs/amplify.md) for the deployment switch.
+- A seeded, two-station queue model runs **4,000 synthetic days per staffing split and cutoff**.
+- Waiting time is the combined time spent queuing at registration and collection; service time is excluded.
+- The planner explicitly checks the waiting target and late-finish risk, and respects available, trained volunteers and desk caps.
+- The public application uses static Amplify Hosting and browser-side JavaScript. No hosted compute, database, authentication or live AI is required.
+
+[Architecture, algorithm, privacy and trade-offs →](docs/architecture.md)
+
+## Run locally
+
+Prerequisite: **Node.js 22 or newer** and a modern browser.
+
+```sh
+git clone https://github.com/JeevaByte/before-the-rush.git
+cd before-the-rush
+node build.mjs
+```
+
+Open `dist/index.html` in your browser; the simulation lab is `dist/lab.html`. If your browser blocks workers from local files, serve the built directory over HTTP (for example, with Python 3: `python3 -m http.server 8000 --directory dist`) and open http://localhost:8000/.
+
+### Verify the build
+
+```sh
+node --test test.mjs app.test.mjs
+node benchmark.mjs
+node audit.mjs
+```
+
+The benchmark checks the queue engine against an analytical Erlang C result; the audit writes reproducible synthetic results to local `audit.json`. Browser tests also cover desktop/mobile navigation and the guided tour. See the [developer and validation guide](docs/architecture.md#build-and-validation) for browser setup and capacity checks.
+
+## Repository map
+
+| Path | Purpose |
+| --- | --- |
+| [src/](src/) | Planner and lab interfaces, advice, comparison, tutorial and visualization. |
+| [site/engine.mjs](site/engine.mjs) | Pure JavaScript queue engine, independent of the UI. |
+| [build.mjs](build.mjs) | Bundles both self-contained HTML pages into `dist/`. |
+| [test.mjs](test.mjs), [app.test.mjs](app.test.mjs) | Engine and application tests. |
+| [benchmark.mjs](benchmark.mjs), [audit.mjs](audit.mjs) | Mathematical benchmark and reproduced scenario evidence. |
+| [navigation.cjs](navigation.cjs), [capacity-check.cjs](capacity-check.cjs) | Browser and expanded-capacity acceptance checks. |
+| [planner.mjs](planner.mjs) | Optional localhost-only Bedrock preview, disabled by default. |
+| [amplify.yml](amplify.yml), [.github/workflows/test.yml](.github/workflows/test.yml) | AWS hosting configuration and continuous integration. |
+
+## Documentation
+
+- [User guide](docs/user-guide.md): every page explained; sample rota; interpreting results.
+- [Architecture and validation](docs/architecture.md): simulation logic, constraints, design decisions, developer setup and privacy.
+- [Amplify deployment and Toolkit evidence](docs/amplify.md): build, release instructions and optional local Bedrock preview.
+- [Competition evidence checklist](docs/submission-prep.md): submission requirements and cost-verification guidance.
+
+## Limits and responsible use
+
+The UI accepts 1–500 families, 30–720 minutes, up to 5 registration and 10 collection desks (15 active volunteers), and up to 50 rota entries. Larger cases may take longer. The model assumes fixed staffing, empty queues at opening and pre-packed parcels. It does not model breaks, service interruptions, access loss, role changes or all real-world variation. Use anonymous IDs and aggregate counts only. Saved shifts stay on the current browser; exported files and shared links may reveal settings.
+
+This project was built for the AWS Amplify Your Ideas competition. Feedback from food-bank coordinators is welcome; open a [GitHub issue](https://github.com/JeevaByte/before-the-rush/issues) with an anonymous scenario or reproducible problem. Please do not include personal information.
+
+MIT licensed · [License](LICENSE)
